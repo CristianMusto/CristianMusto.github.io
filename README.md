@@ -2,7 +2,7 @@
 
 Il portfolio di Cristian Musto, software developer e UI/UX designer: la home è una galassia, le sezioni sono sistemi
 stellari e le pagine sono pianeti. Nato come Skyward, il sito del suo studio di design.
-Angular 20, prerender statico, inglese (predefinito) e italiano, pubblicato su GitHub Pages:
+Angular 22, prerender statico, inglese (predefinito) e italiano, pubblicato su GitHub Pages:
 https://cristianmusto.github.io/
 
 ## Avvio
@@ -44,6 +44,9 @@ public/assets/                immagini, logo, memoji
 Ogni componente riceve `v` (i valori del motore) e `t` (i testi nella lingua della pagina).
 
 Indirizzi: `/en`, `/en/skills`, `/en/about/experience`, `/en/projects/txt-group/erp-database` (e lo stesso con `/it`). Ogni URL è prerenderizzato, quindi i link diretti funzionano su GitHub Pages.
+L'HTML statico contiene i testi della pagina (`layout/static-page/`), per motori di ricerca e visitatori senza JavaScript.
+
+`npm run build:pages` (usato dal deploy) aggiunge con `scripts/postbuild.mjs` la Content Security Policy, `sitemap.xml` e `robots.txt`. Un nuovo servizio esterno va aggiunto alla policy, altrimenti il browser lo blocca.
 
 ## Stato del refactoring
 
@@ -68,6 +71,7 @@ Indirizzi: `/en`, `/en/skills`, `/en/about/experience`, `/en/projects/txt-group/
 1. In `src/app/content/projects/items.ts` aggiungi un oggetto con `key`, `parent` (il pianeta dell'azienda, es. `txt-group`),
    `type: 'project'`, testi (`{ en, it }`), `stack`, `facts`, `challenge`, `solution`, `result` e, se c'è, `cover` e `link`
    (oppure `private: true` per i progetti sotto NDA).
+   Per mostrare degli screenshot aggiungi `gallery: [{ src, w, h, alt }]` (immagini in `public/assets/projects/`).
 2. Compare come card nel pianeta dell'azienda e come pagina in `/en/projects/<azienda>/<key>`, già prerenderizzata.
 
 Per una nuova azienda duplica un pianeta di `projects/` (es. `nss-magazine.ts`) e aggiungilo all'`index.ts`.

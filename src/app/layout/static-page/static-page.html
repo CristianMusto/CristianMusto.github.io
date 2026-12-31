@@ -1,0 +1,81 @@
+<header>
+  <nav [attr.aria-label]="t.systemMap">
+    <a [attr.href]="homeHref">NightSky</a>
+    @for (m of menu; track m.href) {
+      <a [attr.href]="m.href">{{ m.name }}</a>
+    }
+    <a [attr.href]="otherHref" [attr.hreflang]="otherLang">{{ otherLang.toUpperCase() }}</a>
+  </nav>
+</header>
+<main>
+  <h1>{{ page.name }}</h1>
+  @if (page.kind) {
+    <p>{{ page.kind }}</p>
+  }
+  <p>{{ page.desc }}</p>
+  @if (page.cover) {
+    <img [attr.src]="page.cover" [attr.alt]="page.coverAlt" width="1600" height="1000" loading="lazy" />
+  }
+  @for (text of [page.lead, page.body, page.challenge]; track $index) {
+    @if (text) {
+      <p>{{ text }}</p>
+    }
+  }
+  @if (page.solution) {
+    <h2>{{ t.whatIDid }}</h2>
+    <p>{{ page.solution }}</p>
+  }
+  @if (page.result) {
+    <h2>{{ t.result }}</h2>
+    <p>{{ page.result }}</p>
+  }
+  @for (c of caseText; track $index) {
+    <h2>{{ c[0] }}</h2>
+    <p>{{ c[1] }}</p>
+  }
+  @for (b of page.blocks ?? []; track $index) {
+    <h2>{{ b.t }}</h2>
+    <p>{{ b.d }}</p>
+  }
+  @if (page.items?.length) {
+    <h2>{{ page.itemsTitle }}</h2>
+    <ul>
+      @for (i of page.items; track $index) {
+        <li>
+          <strong>{{ i.t }}</strong> {{ i.d }}
+        </li>
+      }
+    </ul>
+  }
+  @if (page.facts?.length || page.rows?.length) {
+    <dl>
+      @for (f of page.facts ?? page.rows; track $index) {
+        <dt>{{ f.k }}</dt>
+        <dd>
+          @if (f.href) {
+            <a [attr.href]="f.href">{{ f.v }}</a>
+          } @else {
+            {{ f.v }}
+          }
+        </dd>
+      }
+    </dl>
+  }
+  @if (page.link; as link) {
+    <p>
+      <a [attr.href]="link.href" rel="noopener noreferrer">{{ link.label }}</a>
+    </p>
+  }
+  @for (g of page.gallery ?? []; track g.src) {
+    <img [attr.src]="g.src" [attr.alt]="g.alt" [attr.width]="g.w" [attr.height]="g.h" loading="lazy" />
+  }
+  @if (links.length) {
+    <ul>
+      @for (l of links; track l.href) {
+        <li>
+          <a [attr.href]="l.href">{{ l.name }}</a> {{ l.desc }}
+        </li>
+      }
+    </ul>
+  }
+</main>
