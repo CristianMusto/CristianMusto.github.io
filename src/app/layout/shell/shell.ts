@@ -4,6 +4,7 @@ import { EngineStore } from '../../core/engine.store';
 import { SkyRef } from '../../shared/sky-ref';
 import { IntroScreen } from '../../features/intro/intro-screen/intro-screen';
 import { NotFound } from '../../features/not-found/not-found';
+import { StaticPage } from '../static-page/static-page';
 import { Shortcuts } from '../shortcuts/shortcuts';
 
 /**
@@ -12,7 +13,7 @@ import { Shortcuts } from '../shortcuts/shortcuts';
  */
 @Component({
   selector: 'sky-shell',
-  imports: [RouterOutlet, SkyRef, IntroScreen, NotFound, Shortcuts],
+  imports: [RouterOutlet, SkyRef, IntroScreen, NotFound, Shortcuts, StaticPage],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

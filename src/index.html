@@ -37,6 +37,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <script>
+      // Hides the prerendered text (static-page) while the app loads.
+      document.documentElement.setAttribute('data-js', '');
       try {
         if (sessionStorage.getItem('nightsky.langSwitch') === '1')
           document.documentElement.setAttribute('data-sk-veil', '');

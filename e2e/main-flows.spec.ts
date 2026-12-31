@@ -81,6 +81,18 @@ test.describe('galaxy map', () => {
   });
 });
 
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('a project page shows its text and links', async ({ page }) => {
+    await page.goto('/en/projects/txt-group/reservations');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: EN.whatIDid })).toBeVisible();
+    await page.getByRole('link', { name: 'Projects', exact: true }).click();
+    await expect(page.getByRole('link', { name: 'TXT Group' })).toBeVisible();
+  });
+});
+
 test('the hero text stays readable while systems pass over it', async ({ page }) => {
   await page.goto('/en');
   await page.getByText(EN.skipIntro).click();

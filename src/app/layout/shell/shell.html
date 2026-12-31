@@ -17,4 +17,6 @@
   </main>
   <!-- Outside main: the 404 screen makes main inert, the dialog must stay usable. -->
   <sky-shortcuts [t]="t"></sky-shortcuts>
+} @else {
+  <sky-static-page></sky-static-page>
 }

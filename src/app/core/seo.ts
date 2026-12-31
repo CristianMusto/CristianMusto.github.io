@@ -11,13 +11,24 @@ const SITE_NAME = 'NightSky';
 const AUTHOR = 'Cristian Musto';
 
 /** Name and description string keys for each system. */
-const SYSTEMS: Record<string, [keyof EngineStrings, keyof EngineStrings]> = {
+export const SYSTEMS: Record<string, [keyof EngineStrings, keyof EngineStrings]> = {
   projects: ['projects', 'projectsDesc'],
   skills: ['skills', 'skillsDesc'],
   lab: ['lab', 'labDesc'],
   about: ['about', 'aboutDesc'],
   contact: ['contact', 'contactDesc'],
 };
+
+/**
+ * Public address of an engine path. GitHub Pages serves each page as a folder and redirects to the
+ * final slash, so the canonical address has it too.
+ */
+export const pageUrl = (lang: Lang, path: string): string =>
+  `${SITE_URL}/${lang}/${path
+    .split('/')
+    .filter(Boolean)
+    .map(s => s + '/')
+    .join('')}`;
 
 const TAGLINE: Record<Lang, string> = {
   it: 'NightSky · Cristian Musto, software developer e UI/UX designer',
@@ -49,7 +60,7 @@ export interface PageSeo {
 export function seoFor(lang: Lang, path: string): PageSeo {
   const str = ENGINE_STRINGS[lang];
   const [systemId, planetKey, projectKey] = path.split('/').filter(Boolean);
-  const url = `${SITE_URL}/${lang}${path === '/' ? '/' : path}`;
+  const url = pageUrl(lang, path);
   const person = {
     '@type': 'Person',
     name: AUTHOR,
@@ -79,8 +90,8 @@ export function seoFor(lang: Lang, path: string): PageSeo {
       : undefined;
   const crumbs = [
     { name: SITE_NAME, item: `${SITE_URL}/${lang}/` },
-    { name: systemName, item: `${SITE_URL}/${lang}/${systemId}` },
-    ...(planet ? [{ name: planet.name, item: `${SITE_URL}/${lang}/${systemId}/${planet.key}` }] : []),
+    { name: systemName, item: pageUrl(lang, systemId) },
+    ...(planet ? [{ name: planet.name, item: pageUrl(lang, `${systemId}/${planet.key}`) }] : []),
     ...(project ? [{ name: project.name, item: url }] : []),
   ];
   const breadcrumb = {
@@ -132,8 +143,7 @@ export class SeoService {
 
   apply(lang: Lang, path: string): void {
     const seo = seoFor(lang, path);
-    const suffix = path === '/' ? '/' : path;
-    const url = `${SITE_URL}/${lang}${suffix}`;
+    const url = pageUrl(lang, path);
     const image = `${SITE_URL}/${seo.image}`;
     this.title.setTitle(seo.title);
     this.meta.updateTag({ name: 'description', content: seo.description });
@@ -144,9 +154,9 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:locale', content: lang === 'it' ? 'it_IT' : 'en_US' });
     this.doc.documentElement.lang = lang;
     this.link('canonical', url);
-    this.link('alternate', `${SITE_URL}/it${suffix}`, 'it');
-    this.link('alternate', `${SITE_URL}/en${suffix}`, 'en');
-    this.link('alternate', `${SITE_URL}/en${suffix}`, 'x-default');
+    this.link('alternate', pageUrl('it', path), 'it');
+    this.link('alternate', pageUrl('en', path), 'en');
+    this.link('alternate', pageUrl('en', path), 'x-default');
     this.jsonLd(seo.jsonLd);
   }
 
