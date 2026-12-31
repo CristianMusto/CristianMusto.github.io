@@ -1,8 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import { planetsFor, projectsFor, type Lang } from '../content';
+import { galaxiesFor, planetsFor, projectsFor, type Lang } from '../content';
 import { ENGINE_STRINGS, type EngineStrings } from '../i18n/engine-strings';
+import { UI_STRINGS } from '../i18n/ui-strings';
 
 /** Public address of the deployed site (GitHub Pages). */
 export const SITE_URL = 'https://cristianmusto.github.io';
@@ -49,6 +50,24 @@ interface PlanetText {
   ghost?: boolean;
 }
 
+/** An extra galaxy in the page language, as the head tags and the static page read it. */
+export interface GalaxyText {
+  id: string;
+  name: string;
+  desc: string;
+  hero: { title: string; lead: string };
+  link?: { href: string; label: string };
+  systems: { id: string; name: string; desc: string; planets: PlanetText[] }[];
+  projects?: (PlanetText & { parent: string; challenge?: string })[];
+}
+
+/** The extra galaxy a path belongs to, if any, and the path inside it. */
+export function galaxyOf(lang: Lang, path: string): { galaxy: GalaxyText | null; rest: string[] } {
+  const segments = path.split('/').filter(Boolean);
+  const galaxy = (galaxiesFor(lang) as unknown as GalaxyText[]).find(g => g.id === segments[0]) ?? null;
+  return { galaxy, rest: galaxy ? segments.slice(1) : segments };
+}
+
 export interface PageSeo {
   title: string;
   description: string;
@@ -75,6 +94,15 @@ export function seoFor(lang: Lang, path: string): PageSeo {
     inLanguage: lang,
     author: person,
   };
+  const { galaxy, rest } = galaxyOf(lang, path);
+  if (galaxy) return galaxySeo(galaxy, rest, site);
+  if (systemId === 'universe')
+    return {
+      title: `${UI_STRINGS[lang].universe} · ${SITE_NAME}`,
+      description: UI_STRINGS[lang].universeHint,
+      image: OG_DEFAULT,
+      jsonLd: [site],
+    };
   const keys = systemId ? SYSTEMS[systemId] : undefined;
   if (!keys)
     return { title: TAGLINE[lang], description: SITE_DESCRIPTION[lang], image: OG_DEFAULT, jsonLd: [site] };
@@ -131,6 +159,21 @@ export function seoFor(lang: Lang, path: string): PageSeo {
     description: planet.lead || planet.desc,
     image: OG_DEFAULT,
     jsonLd,
+  };
+}
+
+/** Head tags of a page in an extra galaxy: "page · section · galaxy". */
+function galaxySeo(galaxy: GalaxyText, rest: string[], site: Record<string, unknown>): PageSeo {
+  const system = galaxy.systems.find(s => s.id === rest[0]);
+  const planet = system?.planets.find(p => p.key === rest[1] && !p.ghost);
+  const project = planet && galaxy.projects?.find(q => q.key === rest[2] && q.parent === planet.key);
+  const page = project ?? planet ?? system;
+  const names = [project?.name, planet?.name, system?.name, galaxy.name, SITE_NAME];
+  return {
+    title: names.filter(Boolean).join(' · '),
+    description: page ? page.desc : galaxy.hero.lead,
+    image: OG_DEFAULT,
+    jsonLd: [site],
   };
 }
 

@@ -1,0 +1,37 @@
+@let v = vm();
+@let t = tr();
+<section class="universe" aria-labelledby="sk-universe">
+  <header class="universe-header">
+    <button class="back" type="button" (click)="call(v?.closeUniverse, $event)">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.5"></path></svg
+      >{{ t.closeUniverse }}<span class="key-hint" [style.--display]="txt(v?.kbdDisp)">ESC</span>
+    </button>
+    <div class="universe-heading">
+      <h1 class="universe-title" id="sk-universe" [skyRef]="v?.uniTitleRef" tabindex="-1">
+        {{ t.universe }}
+      </h1>
+      <p class="universe-hint">{{ t.universeHint }}</p>
+    </div>
+  </header>
+  @for (g of v?.galaxies ?? []; track $index) {
+    <button
+      class="galaxy"
+      type="button"
+      data-galaxy
+      [skyRef]="g?.ref"
+      (click)="call(g?.go, $event)"
+      [attr.aria-label]="g?.aria"
+      [style.--hex]="txt(g?.hex)"
+    >
+      <span class="galaxy-ring" aria-hidden="true"></span>
+      <span class="galaxy-text">
+        <span class="galaxy-name">{{ txt(g?.name) }}</span>
+        <span class="galaxy-desc">{{ txt(g?.desc) }}</span>
+        @if (g?.here) {
+          <span class="galaxy-here">{{ t.youAreHere }}</span>
+        }
+      </span>
+    </button>
+  }
+</section>

@@ -1,8 +1,5 @@
 import type { Palette, Vec3 } from './types';
 
-/** Index of the Home system in SYS. */
-export const HOME = 5;
-
 export const PC: Record<string, Palette> = {
   cyan: ['#E4FBFF', '#5FC8D8', '#0E3A48'],
   gold: ['#FFF4D6', '#E6B04E', '#4A300C'],

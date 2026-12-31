@@ -5,7 +5,7 @@ export type Vec3 = [number, number, number];
 /** [light, mid, dark] */
 export type Palette = [string, string, string];
 
-export type Phase = 'map' | 'jump' | 'arrive' | 'page';
+export type Phase = 'universe' | 'map' | 'jump' | 'arrive' | 'page';
 export type FormField = keyof ContactValues;
 export type FormStatus = 'idle' | 'sending' | 'sent';
 
@@ -52,6 +52,38 @@ export interface ProjectView {
   kind: string;
   desc: string;
   [field: string]: unknown;
+}
+
+/** An extra galaxy as the content gives it, resolved to one language. */
+export interface GalaxySource {
+  id: string;
+  name: string;
+  desc: string;
+  hex: string;
+  accent?: string;
+  p: Vec3;
+  hero?: { title: string; lead: string };
+  link?: { href: string; label: string };
+  systems: (Pick<StarSystem, 'id' | 'name' | 'desc' | 'meta' | 'min' | 'hex' | 'p'> & {
+    planets: PlanetView[];
+  })[];
+  projects?: ProjectView[];
+}
+
+/** Colours of the sky of an extra galaxy, as "r,g,b". */
+export interface Mood {
+  main: string;
+  accent: string;
+}
+
+/** A galaxy ready for the engine. The portfolio has an empty id: its URLs have no prefix. */
+export interface GalaxyView extends Omit<GalaxySource, 'systems' | 'projects'> {
+  tint: string;
+  /** Sky colours; missing for the portfolio, which keeps the default ones. */
+  mood?: Mood;
+  systems: StarSystem[];
+  planets: Record<string, PlanetView[]>;
+  projects: ProjectView[];
 }
 
 /**
@@ -139,10 +171,21 @@ export interface Approach {
   y1: number;
   p0: number;
   p1: number;
+  /** Speeds up and slows down gently, instead of starting at full speed as after a jump. */
+  gentle?: boolean;
+  /** Look-at point and universe blend (0 map, 1 universe), when the flight also moves them. */
+  T0?: Vec3;
+  T1?: Vec3;
+  mix0?: number;
+  mix1?: number;
 }
 
 /** Where a URL path points in the galaxy. */
 export interface RouteTarget {
+  /** Galaxy index; missing for the portfolio. */
+  galaxy?: number;
+  /** The universe view. */
+  universe?: boolean;
   /** System index, -1 for the galaxy map. */
   system: number;
   /** Planet index, -1 for the system map. */
@@ -215,6 +258,12 @@ export interface EngineCtx extends Engine {
   closePage(): void;
   goPlanet(planet: number): void;
   goProj(project: string | null): void;
+  openUniverse(instant?: boolean): void;
+  closeUniverse(): void;
+  travelTo(galaxy: number): void;
+  loadGalaxy(galaxy: number): void;
+  zoomFromUniverse(factor: number): void;
+  overzoomBy(factor: number, atLimit: boolean): void;
   toContatti(): void;
   goHome(): void;
   back(): void;

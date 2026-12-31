@@ -1,0 +1,144 @@
+/* The section lets the pointer through, so the universe can be dragged around the buttons. */
+.universe {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: skFade 700ms ease-out;
+}
+
+.universe-header {
+  position: absolute;
+  top: 16px;
+  left: clamp(16px, 3vw, 32px);
+  right: clamp(16px, 3vw, 32px);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+}
+
+.back {
+  min-height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgb(var(--rgb-text) / 0.32);
+  border-radius: 4px;
+  background: rgb(var(--rgb-bg) / 0.55);
+  color: var(--color-text);
+  font: 500 15px var(--font-text);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.back:hover {
+  background: var(--color-panel-hover);
+  border-color: var(--color-text);
+}
+
+.back:focus-visible {
+  outline: 2px solid var(--color-projects);
+  outline-offset: 3px;
+}
+
+.key-hint {
+  display: var(--display);
+  font: 400 12px var(--font-mono);
+  color: var(--color-muted);
+}
+
+.universe-title {
+  margin: 0;
+  font: 600 clamp(24px, 3vw, 36px) / 1 var(--font-display);
+  font-variation-settings: 'wdth' 84;
+}
+
+.universe-title:focus {
+  outline: none;
+}
+
+.universe-hint {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--color-text-2);
+}
+
+/* The engine moves the button to the galaxy (translate) and sets --size to its width on screen. */
+.galaxy {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  pointer-events: auto;
+  visibility: hidden;
+}
+
+.galaxy-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--hex);
+  opacity: 0;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform 240ms var(--ease-rise);
+}
+
+.galaxy:hover .galaxy-ring,
+.galaxy:focus-visible .galaxy-ring {
+  opacity: 0.8;
+  transform: scale(1.06);
+}
+
+.galaxy:focus-visible {
+  outline: 2px solid var(--color-projects);
+  outline-offset: 6px;
+}
+
+.galaxy-text {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  width: max-content;
+  max-width: 200px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+  text-shadow: 0 1px 4px rgb(5 4 12 / 0.9);
+}
+
+.galaxy-name {
+  font: 600 22px/1.1 var(--font-display);
+  font-variation-settings: 'wdth' 88;
+}
+
+.galaxy-desc {
+  font: 400 14px/1.35 var(--font-text);
+  color: var(--color-text-2);
+}
+
+.galaxy-here {
+  font: 500 12px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hex);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .galaxy:hover .galaxy-ring,
+  .galaxy:focus-visible .galaxy-ring {
+    transform: none;
+  }
+}

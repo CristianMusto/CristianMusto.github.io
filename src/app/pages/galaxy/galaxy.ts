@@ -8,12 +8,24 @@ import { MapControls } from '../../features/galaxy/map-controls/map-controls';
 import { Coach } from '../../features/galaxy/coach/coach';
 import { EggToast } from '../../features/galaxy/egg-toast/egg-toast';
 import { SystemCard } from '../../features/galaxy/system-card/system-card';
+import { UniverseScreen } from '../../features/universe/universe-screen/universe-screen';
 import { SystemList } from '../../features/galaxy/system-list/system-list';
 
-/** Home: the galaxy map with system labels, card, list and tutorial. Route /:lang */
+/** The galaxy map with system labels, card, list and tutorial, and the universe view. Routes /:lang, /:lang/universe */
 @Component({
   selector: 'sky-galaxy-page',
-  imports: [SkyRef, SiteHeader, SystemLabels, Hero, MapControls, Coach, EggToast, SystemCard, SystemList],
+  imports: [
+    SkyRef,
+    SiteHeader,
+    SystemLabels,
+    Hero,
+    MapControls,
+    Coach,
+    EggToast,
+    SystemCard,
+    SystemList,
+    UniverseScreen,
+  ],
   templateUrl: './galaxy.html',
   styleUrl: './galaxy.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

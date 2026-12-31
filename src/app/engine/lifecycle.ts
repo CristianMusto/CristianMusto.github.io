@@ -256,6 +256,10 @@ function openInitialView(ctx: LifecycleCtx): void {
     ctx.setState({ lost: '/' + route.bad, live: STR.pageNotFound });
     return;
   }
+  if (route.universe) {
+    ctx.openUniverse(true);
+    return;
+  }
   if (route.system >= 0) {
     ctx.openDirect(route.system, route.planet, route.project);
     return;

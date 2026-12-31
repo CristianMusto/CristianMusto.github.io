@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 import { ENGINE_STRINGS } from '../src/app/i18n/engine-strings';
 import { UI_STRINGS } from '../src/app/i18n/ui-strings';
 
@@ -254,4 +254,50 @@ test.describe('mobile layout', () => {
       });
     }
   }
+});
+
+/** Runs on the dev server, where the sample galaxy of content/galaxies/drafts.dev.ts exists. */
+test.describe('universe', () => {
+  const travel = (page: Page) => page.getByRole('button', { name: /Travel to Test galaxy/ });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/en');
+    await page.getByText(EN.skipIntro).click();
+  });
+
+  test('travels to another galaxy, and back with the browser button', async ({ page }) => {
+    await page.getByRole('button', { name: EN.openUniverse }).click();
+    await expect(page).toHaveURL(/\/en\/universe$/);
+    await travel(page).click();
+    await expect(page).toHaveURL(/\/en\/test-galaxy$/, { timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'A product, in its own galaxy.' })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/en\/universe$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/en$/, { timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: EN.heroTitle })).toBeVisible();
+  });
+
+  test('closes with Escape and works from the keyboard', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'No keyboard on touch devices');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('u');
+    await expect(page).toHaveURL(/\/en\/universe$/);
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/en$/);
+    await page.keyboard.press('u');
+    await expect(travel(page)).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(travel(page)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/en\/test-galaxy$/, { timeout: 15_000 });
+  });
+
+  test('a page of another galaxy opens from its address and steps back inside it', async ({ page }) => {
+    await page.goto('/en/test-galaxy/product/what-it-is');
+    await expect(page.getByRole('heading', { level: 1, name: 'What it is' })).toBeVisible();
+    await page.locator('.back-btn').click();
+    await expect(page).toHaveURL(/\/en\/test-galaxy\/product$/);
+  });
 });

@@ -1,5 +1,6 @@
 import type { EngineStrings } from '../i18n/engine-strings';
-import type { PlanetView, ProjectView, StarSystem } from './types';
+import { hexRgb } from './math';
+import type { GalaxySource, GalaxyView, PlanetView, ProjectView, StarSystem } from './types';
 
 export * from './constants';
 export * from './math';
@@ -10,14 +11,73 @@ export let STR: EngineStrings;
 export let PL: Record<string, PlanetView[]>;
 /** Project detail pages (cards of the company planets), in the page language. */
 export let PJ: ProjectView[] = [];
-/** The six star systems (Home last). */
+/** The star systems of the current galaxy (Home last). */
 export let SYS: StarSystem[];
+/** Index of the Home system in SYS. */
+export let HOME = 5;
+/** Every galaxy; the portfolio is the first. */
+export let GALAXIES: GalaxyView[] = [];
+/** Index of the current galaxy. PL, PJ, SYS and HOME belong to it. */
+export let GALAXY = 0;
+
+/** Makes another galaxy the current one. */
+export function setGalaxy(index: number): void {
+  const galaxy = GALAXIES[index];
+  GALAXY = index;
+  SYS = galaxy.systems;
+  PL = galaxy.planets;
+  PJ = galaxy.projects;
+  HOME = SYS.length - 1;
+}
+
+/** Turns the content of an extra galaxy into engine data, with a Home star in the middle. */
+function toGalaxyView(source: GalaxySource): GalaxyView {
+  const systems: StarSystem[] = source.systems.map((s, i) => ({
+    id: s.id,
+    code: 'SYS-0' + (i + 1),
+    name: s.name,
+    min: s.min,
+    desc: s.desc,
+    meta: s.meta,
+    hex: s.hex,
+    tint: hexRgb(s.hex),
+    core: 11,
+    p: s.p,
+  }));
+  systems.push({
+    id: 'home',
+    code: 'SYS-00',
+    name: 'Home',
+    min: 1,
+    desc: source.desc,
+    meta: STR.homePlanet,
+    hex: source.hex,
+    tint: hexRgb(source.hex),
+    core: 10,
+    p: [-40, 0, 90],
+  });
+  return {
+    id: source.id,
+    name: source.name,
+    desc: source.desc,
+    hex: source.hex,
+    tint: hexRgb(source.hex),
+    mood: { main: hexRgb(source.hex), accent: hexRgb(source.accent ?? source.hex) },
+    p: source.p,
+    hero: source.hero,
+    link: source.link,
+    systems,
+    planets: Object.fromEntries(source.systems.map(s => [s.id, s.planets])),
+    projects: source.projects ?? [],
+  };
+}
 
 /** Sets the language-dependent data. Call once before creating the engine. */
 export function initData(
   dict: EngineStrings,
   planets: Record<string, PlanetView[]>,
   projects: ProjectView[] = [],
+  extra: GalaxySource[] = [],
 ): void {
   STR = dict;
   PL = planets;
@@ -96,4 +156,17 @@ export function initData(
       p: [-40, 0, 90],
     },
   ];
+  const main: GalaxyView = {
+    id: '',
+    name: 'NightSky',
+    desc: STR.portfolioGalaxy,
+    hex: '#FFB38A',
+    tint: '255,179,138',
+    p: [0, 0, 0],
+    systems: SYS,
+    planets,
+    projects,
+  };
+  GALAXIES = [main, ...extra.map(toGalaxyView)];
+  setGalaxy(0);
 }

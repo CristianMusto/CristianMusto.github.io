@@ -3,17 +3,31 @@
 <section class="hero-section" [skyRef]="v?.heroRef" aria-labelledby="sk-hero">
   <span class="eyebrow">{{ txt(v?.heroEyebrow) }}</span>
   <h1 class="hero-title" id="sk-hero">
-    {{ t.heroTitle }}
+    {{ v?.galaxyHero?.title ?? t.heroTitle }}
   </h1>
   <p class="hero-text">
-    {{ t.heroLead }}
+    {{ v?.galaxyHero?.lead ?? t.heroLead }}
   </p>
   <div class="hero-actions">
-    <button class="btn-primary" type="button" (click)="call(v?.heroWork, $event)">
-      {{ t.heroSeeWork }}<span aria-hidden="true">→</span>
-    </button>
-    <button class="btn-ghost" type="button" (click)="call(v?.heroContact, $event)">
-      {{ t.heroWriteMe }}
-    </button>
+    @if (v?.galaxyHero; as hero) {
+      @if (hero.link) {
+        <a
+          class="btn-primary"
+          [attr.href]="hero.link.href"
+          [style.--background]="hero.hex"
+          target="_blank"
+          rel="noopener noreferrer"
+          >{{ hero.link.label }}<span aria-hidden="true">↗</span></a
+        >
+      }
+      <button class="btn-ghost" type="button" (click)="call(v?.heroWork, $event)">{{ hero.first }}</button>
+    } @else {
+      <button class="btn-primary" type="button" (click)="call(v?.heroWork, $event)">
+        {{ t.heroSeeWork }}<span aria-hidden="true">→</span>
+      </button>
+      <button class="btn-ghost" type="button" (click)="call(v?.heroContact, $event)">
+        {{ t.heroWriteMe }}
+      </button>
+    }
   </div>
 </section>

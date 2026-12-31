@@ -76,6 +76,17 @@ L'HTML statico contiene i testi della pagina (`layout/static-page/`), per motori
 
 Per una nuova azienda duplica un pianeta di `projects/` (es. `nss-magazine.ts`) e aggiungilo all'`index.ts`.
 
+## Aggiungere una galassia
+
+Oltre al portfolio il sito può avere altre galassie, per un prodotto o un progetto grande: indirizzi `/en/<id>/…`, vista
+universo su `/en/universe` (pulsante «Universo», tasto U o zoom indietro oltre il limite della mappa).
+
+- `src/app/content/galaxies/drafts.dev.ts`: galassie di prova, visibili solo con `npm start` e nei test e2e.
+- `src/app/content/galaxies/index.ts`: per pubblicarne una, mettila in `PUBLISHED`. Con zero galassie pubblicate, sul sito
+  online l'universo non esiste.
+
+Il viaggio e la vista universo sono in `engine/universe.ts`.
+
 ## Aggiungere un pianeta (competenza, pagina About…)
 
 1. Duplica un file della cartella giusta in `src/app/content/` (es. `skills/mobile.ts`).

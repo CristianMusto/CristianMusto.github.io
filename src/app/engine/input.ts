@@ -1,5 +1,5 @@
 /** Pointer, wheel, keyboard and zoom controls for the galaxy map and the system view. */
-import { DMAX, DMIN, PJ, PL, SYS, STR, clamp } from './data';
+import { DMAX, DMIN, GALAXIES, PJ, PL, SYS, STR, clamp } from './data';
 import type { EngineCtx, Vec3 } from './types';
 
 /** Radians of yaw per pixel dragged horizontally. */
@@ -146,7 +146,13 @@ export const input = {
   },
 
   zoomBy(this: InputCtx, factor: number): void {
-    this.tgt.dist = clamp(this.tgt.dist * factor, DMIN, DMAX);
+    if (this.state.phase === 'universe') {
+      this.zoomFromUniverse(factor);
+      return;
+    }
+    this.overzoomBy(factor, this.tgt.dist >= DMAX);
+    if (this.state.phase === 'map' || this.state.phase === 'arrive')
+      this.tgt.dist = clamp(this.tgt.dist * factor, DMIN, DMAX);
   },
 
   zoomIn(this: InputCtx): void {
@@ -208,6 +214,8 @@ export const input = {
         return pageKeys(this, e, k);
       case 'arrive':
         return systemKeys(this, e, k, target);
+      case 'universe':
+        return universeKeys(this, e, k);
       case 'map':
         return mapKeys(this, e, k);
     }
@@ -319,6 +327,11 @@ function mapKeys(ctx: InputCtx, e: KeyboardEvent, k: string): void {
     return;
   }
   if (list) return;
+  if (k === 'u' && GALAXIES.length > 1) {
+    e.preventDefault();
+    ctx.openUniverse();
+    return;
+  }
   switch (k) {
     case '+':
     case '=':
@@ -346,4 +359,18 @@ function mapKeys(ctx: InputCtx, e: KeyboardEvent, k: string): void {
     e.preventDefault();
     ctx.jump();
   }
+}
+
+/** Universe: Esc / M / U go back into the galaxy, arrows move between the galaxy buttons. */
+function universeKeys(ctx: InputCtx, e: KeyboardEvent, k: string): void {
+  if (k === 'escape' || k === 'm' || k === 'u') {
+    e.preventDefault();
+    ctx.closeUniverse();
+    return;
+  }
+  if (!isArrow(k)) return;
+  e.preventDefault();
+  const buttons = [...document.querySelectorAll<HTMLElement>('[data-galaxy]')];
+  const at = buttons.indexOf(document.activeElement as HTMLElement);
+  buttons[step(at, arrowDir(k), buttons.length)]?.focus();
 }

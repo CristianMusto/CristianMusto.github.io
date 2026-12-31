@@ -9,6 +9,8 @@ const EMERGE_DIST = 45;
 const SYSTEM_PITCH = 0.34;
 const GALAXY_PITCH = 0.52;
 const MOBILE_BREAKPOINT = 760;
+/** --color-bg in styles.css. */
+const PAGE_BG = '#0b0a1f';
 
 /** Copies the canvas so the jump can fade the old view out. Returns null if the canvas is tainted. */
 export function snapshotCanvas(source: HTMLCanvasElement): HTMLCanvasElement | null {
@@ -16,7 +18,13 @@ export function snapshotCanvas(source: HTMLCanvasElement): HTMLCanvasElement | n
     const copy = document.createElement('canvas');
     copy.width = source.width;
     copy.height = source.height;
-    copy.getContext('2d')?.drawImage(source, 0, 0);
+    const c = copy.getContext('2d');
+    if (c) {
+      // The canvas is transparent over the page: without its background the jump would start with a dark flash.
+      c.fillStyle = PAGE_BG;
+      c.fillRect(0, 0, copy.width, copy.height);
+      c.drawImage(source, 0, 0);
+    }
     return copy;
   } catch {
     return null;
