@@ -81,6 +81,15 @@ test.describe('galaxy map', () => {
   });
 });
 
+test('the hero text stays readable while systems pass over it', async ({ page }) => {
+  await page.goto('/en');
+  await page.getByText(EN.skipIntro).click();
+  const hero = page.locator('.hero-section');
+  await expect(hero).toHaveCSS('opacity', '1', { timeout: 10_000 });
+  await page.waitForTimeout(1500);
+  await expect(hero).toHaveCSS('opacity', '1');
+});
+
 test.describe('projects', () => {
   test('a company card opens its project and the back button returns to the company', async ({ page }) => {
     await page.goto('/en/projects/txt-group');
@@ -97,7 +106,9 @@ test.describe('projects', () => {
   test('the NightSky project links to its design case study in the Lab', async ({ page }) => {
     await page.goto('/en/projects/personal-projects/nightsky');
     await page.getByRole('button', { name: /Design case study/ }).click();
-    await expect(page).toHaveURL(/\/en\/lab\/nightsky-design$/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/en\/lab\/nightsky-design$/, {
+      timeout: 15_000,
+    });
     await expect(page.getByRole('heading', { name: EN.caseJourney })).toBeVisible();
   });
 
@@ -107,6 +118,20 @@ test.describe('projects', () => {
     await expect(page).toHaveURL(/\/design-system\.html$/);
     await page.goto('/design-system-back.html');
     await expect(page).toHaveURL(/\/it\/lab\/nightsky-design$/);
+  });
+
+  test('a project gallery opens a screenshot in the viewer and Escape closes it', async ({ page }) => {
+    await page.goto('/en/projects/personal-projects/react-portfolio');
+    await expect(page.getByRole('heading', { name: EN.screenshots })).toBeVisible();
+    await page
+      .getByRole('button', { name: new RegExp('^' + EN.openScreenshot) })
+      .first()
+      .click();
+    const viewer = page.getByRole('dialog');
+    await expect(viewer).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
+    await expect(page).toHaveURL(/\/en\/projects\/personal-projects\/react-portfolio$/);
   });
 
   test('related work on a skill opens the project', async ({ page }) => {
@@ -171,7 +196,10 @@ test.describe('mobile layout', () => {
           return r.right > vw + 1 || r.left < -1;
         })
         .map(el => el.className || el.tagName);
-      return { scroll: document.documentElement.scrollWidth - vw, wide: wide.slice(0, 5) };
+      return {
+        scroll: document.documentElement.scrollWidth - vw,
+        wide: wide.slice(0, 5),
+      };
     });
     expect(overflow.scroll, 'page scrolls sideways').toBeLessThanOrEqual(0);
     expect(overflow.wide, 'elements outside the viewport').toEqual([]);
@@ -200,6 +228,7 @@ test.describe('mobile layout', () => {
       'projects/txt-group',
       'projects/nss-magazine/gucci',
       'projects/personal-projects/nightsky',
+      'projects/personal-projects/react-portfolio',
       'skills/front-end',
       'lab/nightsky-design',
       'contact',

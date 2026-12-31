@@ -1,5 +1,4 @@
-@let v = vm();
-@let t = tr();
+@let v = vm(); @let t = tr();
 <form
   class="contact-form"
   (submit)="call(v?.fSubmit, $event)"
@@ -14,6 +13,7 @@
       name="nome"
       type="text"
       autocomplete="name"
+      maxlength="100"
       [value]="txt(v?.fv?.nome)"
       (input)="call(v?.fIn, $event)"
       (blur)="call(v?.fBlur, $event)"
@@ -38,6 +38,7 @@
       name="email"
       type="email"
       autocomplete="email"
+      maxlength="254"
       [value]="txt(v?.fv?.email)"
       (input)="call(v?.fIn, $event)"
       (blur)="call(v?.fBlur, $event)"
@@ -66,6 +67,7 @@
       [attr.aria-invalid]="v?.fe?.msg?.inv"
       aria-describedby="f-msg-h"
       rows="5"
+      maxlength="5000"
       [style.--border]="txt(v?.fe?.msg?.border)"
     ></textarea
     ><span class="msg-h" id="f-msg-h" [style.--color]="txt(v?.fe?.msg?.color)">
@@ -78,6 +80,8 @@
       {{ txt(v?.fe?.msg?.msg) }}</span
     >
   </div>
+  <!-- Spam trap: hidden from people and assistive technology, only bots tick it. -->
+  <input type="checkbox" name="botcheck" hidden tabindex="-1" autocomplete="off" aria-hidden="true" />
   <button
     class="btn-submit"
     type="submit"

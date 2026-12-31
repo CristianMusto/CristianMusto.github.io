@@ -330,7 +330,11 @@ export const scene = {
     });
     this.skyb = Array.from({ length: 2200 }, () => {
       const d = randomDirection();
-      return { d, a: 0.12 + Math.pow(rnd(), 3) * 0.5, r: rnd() < 0.08 ? 1.4 : 0.8 };
+      return {
+        d,
+        a: 0.12 + Math.pow(rnd(), 3) * 0.5,
+        r: rnd() < 0.08 ? 1.4 : 0.8,
+      };
     });
 
     const clusterCount = clamp((this.props['constellations'] as number) ?? 30, 0, 60);
@@ -362,8 +366,20 @@ export const scene = {
         p: 9 + rnd() * 14,
         ph: rnd() * TWO_PI,
       }));
-      stars.push({ o: [0, 0, 0], m: 3.4 * (big ? 1.5 : 1), a: 1, c: spot.c, p: 12, ph: rnd() * TWO_PI });
-      this.clusters.push({ c: spot.p, st: stars, glow: spot.c, gs: 70 * spot.sc });
+      stars.push({
+        o: [0, 0, 0],
+        m: 3.4 * (big ? 1.5 : 1),
+        a: 1,
+        c: spot.c,
+        p: 12,
+        ph: rnd() * TWO_PI,
+      });
+      this.clusters.push({
+        c: spot.p,
+        st: stars,
+        glow: spot.c,
+        gs: 70 * spot.sc,
+      });
     }
     // A small swarm of stars around each system.
     this.swarms = SYS.map(() =>
@@ -382,7 +398,13 @@ export const scene = {
       k: 0.24,
       parts: Array.from({ length: 1100 }, () => {
         const r = 1.55 + Math.pow(rnd(), 1.6) * 2.9;
-        return { r, a: rnd() * TAU, w: 0.9 / Math.pow(r, 1.5), s: 0.6 + rnd() * 1.3, b: 0.35 + rnd() * 0.65 };
+        return {
+          r,
+          a: rnd() * TAU,
+          w: 0.9 / Math.pow(r, 1.5),
+          s: 0.6 + rnd() * 1.3,
+          b: 0.35 + rnd() * 0.65,
+        };
       }),
     };
     this.warpP = Array.from({ length: 1400 }, () => this.spawn(true));
@@ -889,7 +911,12 @@ function seedHomeClusters(target: number): Cluster[] {
     const count = 10 + Math.floor(rnd() * 24);
     const size = 10 + rnd() * 30;
     const stars = clusterStars(count, size, young ? YOUNG_TINT : OLD_TINT, [0.7, 3.2]);
-    clusters.push({ c: centre, st: stars, glow: young ? YOUNG_GLOW : OLD_GLOW, gs: size * 3.2 });
+    clusters.push({
+      c: centre,
+      st: stars,
+      glow: young ? YOUNG_GLOW : OLD_GLOW,
+      gs: size * 3.2,
+    });
   }
   return clusters;
 }
@@ -932,8 +959,19 @@ function seedRegionDetail(
     const count = 10 + Math.floor(rnd() * 18);
     const size = 14 + rnd() * 34;
     const stars = clusterStars(count, size, young ? YOUNG_TINT : OLD_TINT, [1.2, 4]);
-    ctx.clusters.push({ c: centre, st: stars, glow: young ? YOUNG_GLOW : OLD_GLOW, gs: size * 3.2 });
+    ctx.clusters.push({
+      c: centre,
+      st: stars,
+      glow: young ? YOUNG_GLOW : OLD_GLOW,
+      gs: size * 3.2,
+    });
   }
+}
+
+/** Moves the resting galaxy right, away from the hero text, as far as the systems stay on screen. */
+function heroShift(W: number, H: number): number {
+  const reach = Math.min(W, H * 1.15) * 0.95 * 0.55;
+  return clamp(W / 2 - reach - 40, 0, W * 0.14);
 }
 
 /** Spin, idle drift, flights to targets, the intro approach and easing towards the target camera. */
@@ -979,7 +1017,8 @@ function updateCamera(ctx: SceneCtx, t: number, dt: number, mo: number): void {
   for (let i = 0; i < 3; i++) cam.T[i] += (tgt.T[i] - cam.T[i]) * ease;
   cam.dist += (tgt.dist - cam.dist) * ease;
   if (!ctx.drag) cam.pitch += (tgt.pitch - cam.pitch) * ease;
-  const shift = st.sel >= 0 && ctx.W >= MOBILE && !st.list && st.phase === 'map' ? CARD_SHIFT : 0;
+  const wideMap = ctx.W >= MOBILE && !st.list && st.phase === 'map';
+  const shift = !wideMap ? 0 : st.sel >= 0 ? CARD_SHIFT : heroShift(ctx.W, ctx.H);
   ctx.cxOff += (shift - ctx.cxOff) * ease;
 }
 

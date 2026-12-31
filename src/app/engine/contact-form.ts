@@ -11,6 +11,12 @@ interface FormCtx extends Engine {
 
 type FieldEl = HTMLInputElement | HTMLTextAreaElement;
 
+/** True when the hidden checkbox, which people never see, is ticked. */
+function isBot(e: Event): boolean {
+  const trap = (e.target as HTMLElement | null)?.querySelector<HTMLInputElement>('[name=botcheck]');
+  return !!trap?.checked;
+}
+
 export const contactForm = {
   /** Returns the error message for a field, or '' when valid. */
   fCheck(this: FormCtx, name: string, value: string): string {
@@ -35,7 +41,9 @@ export const contactForm = {
   fBlur(this: FormCtx, e: Event): void {
     const { name, value } = e.target as FieldEl;
     if (!value) return;
-    this.setState(st => ({ ferr: { ...st.ferr, [name]: this.fCheck(name, value) } }));
+    this.setState(st => ({
+      ferr: { ...st.ferr, [name]: this.fCheck(name, value) },
+    }));
   },
 
   fSubmit(this: FormCtx, e: Event): void {
@@ -50,15 +58,23 @@ export const contactForm = {
       document.getElementById('f-' + bad)?.focus();
       return;
     }
+    if (isBot(e)) {
+      // Looks like a normal success, so the bot does not try again.
+      this.setState({ fstate: 'sent', live: STR.messageSent });
+      return;
+    }
     this.setState({ fstate: 'sending', live: STR.sending });
-    void this.deps
-      .send(fv)
-      .then(ok =>
-        this.setState(
-          ok
-            ? { fstate: 'sent', fv: { nome: '', email: '', msg: '' }, ferr: {}, live: STR.messageSent }
-            : { fstate: 'idle', live: STR.sendingFailedTryAgain },
-        ),
-      );
+    void this.deps.send(fv).then(ok =>
+      this.setState(
+        ok
+          ? {
+              fstate: 'sent',
+              fv: { nome: '', email: '', msg: '' },
+              ferr: {},
+              live: STR.messageSent,
+            }
+          : { fstate: 'idle', live: STR.sendingFailedTryAgain },
+      ),
+    );
   },
 };

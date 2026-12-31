@@ -8,8 +8,8 @@ export const personalProjects: PlanetData = {
   },
   type: 'company',
   kind: {
-    en: 'Design and code · 2026 – today',
-    it: 'Design e codice · 2026 – oggi',
+    en: 'Design and code · 2022 – today',
+    it: 'Design e codice · 2022 – oggi',
   },
   desc: {
     en: 'What I design and build on my own time.',
@@ -22,8 +22,8 @@ export const personalProjects: PlanetData = {
     it: 'Progetti che progetto e sviluppo fuori dal lavoro, per provare idee, strumenti e design.',
   },
   body: {
-    en: 'NightSky, this site, is the first. Others are on the way.',
-    it: 'NightSky, questo sito, è il primo. Altri sono in arrivo.',
+    en: 'NightSky is this site. Before it came my first portfolio, built in React after the front-end course.',
+    it: 'NightSky è questo sito. Prima c’era il mio primo portfolio, sviluppato in React dopo il corso front-end.',
   },
   facts: [
     {
@@ -42,13 +42,13 @@ export const personalProjects: PlanetData = {
         it: 'Periodo',
       },
       v: {
-        en: '2026 – today',
-        it: '2026 – oggi',
+        en: '2022 – today',
+        it: '2022 – oggi',
       },
     },
     {
       k: 'Stack',
-      v: 'Angular, TypeScript, Figma',
+      v: 'Angular, React, TypeScript, Figma',
     },
   ],
   cardsTitle: {

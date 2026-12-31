@@ -83,7 +83,11 @@ describe('fSubmit', () => {
 
   it('sends a valid form and resets it', async () => {
     const f = fakeForm();
-    f.state.fv = { nome: 'Ada', email: 'ada@example.com', msg: 'A real project brief' };
+    f.state.fv = {
+      nome: 'Ada',
+      email: 'ada@example.com',
+      msg: 'A real project brief',
+    };
     f.fSubmit(submit());
     expect(f.state.fstate).toBe('sending');
     await flush();
@@ -94,7 +98,11 @@ describe('fSubmit', () => {
 
   it('keeps the values when sending fails', async () => {
     const f = fakeForm(() => Promise.resolve(false));
-    const values = { nome: 'Ada', email: 'ada@example.com', msg: 'A real project brief' };
+    const values = {
+      nome: 'Ada',
+      email: 'ada@example.com',
+      msg: 'A real project brief',
+    };
     f.state.fv = { ...values };
     f.fSubmit(submit());
     await flush();
@@ -103,9 +111,27 @@ describe('fSubmit', () => {
     expect(f.state.live).toBe(STR.sendingFailedTryAgain);
   });
 
+  it('does not send when the spam trap is ticked', () => {
+    const f = fakeForm();
+    f.state.fv = {
+      nome: 'Bot',
+      email: 'bot@example.com',
+      msg: 'Buy cheap things now',
+    };
+    const form = document.createElement('form');
+    form.innerHTML = '<input type="checkbox" name="botcheck" checked />';
+    f.fSubmit({ preventDefault: vi.fn(), target: form } as unknown as Event);
+    expect(f.deps.send).not.toHaveBeenCalled();
+    expect(f.state.fstate).toBe('sent');
+  });
+
   it('ignores a second submit while sending', () => {
     const f = fakeForm(() => new Promise(() => {}));
-    f.state.fv = { nome: 'Ada', email: 'ada@example.com', msg: 'A real project brief' };
+    f.state.fv = {
+      nome: 'Ada',
+      email: 'ada@example.com',
+      msg: 'A real project brief',
+    };
     f.fSubmit(submit());
     f.fSubmit(submit());
     expect(f.deps.send).toHaveBeenCalledTimes(1);
