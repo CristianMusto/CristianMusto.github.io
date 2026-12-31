@@ -978,6 +978,56 @@ export const PROJECTS: ProjectData[] = [
       en: 'NightSky moon and star mark with the wordmark',
       it: 'Marchio NightSky con luna, stella e logotipo',
     },
+    gallery: [
+      {
+        src: 'assets/projects/nightsky-map.webp',
+        w: 1600,
+        h: 1000,
+        alt: {
+          en: 'The home: a galaxy map with one star system per section',
+          it: 'La home: una mappa-galassia con un sistema stellare per sezione',
+        },
+      },
+      {
+        src: 'assets/projects/nightsky-list.webp',
+        w: 1600,
+        h: 1000,
+        alt: {
+          en: 'List view: the same sections without the map',
+          it: 'Vista a elenco: le stesse sezioni senza la mappa',
+        },
+      },
+      {
+        src: 'assets/projects/nightsky-system.webp',
+        w: 1600,
+        h: 1000,
+        alt: {
+          en: 'A section: its pages orbit like planets',
+          it: 'Una sezione: le sue pagine orbitano come pianeti',
+        },
+      },
+      {
+        src: 'assets/projects/nightsky-page.webp',
+        w: 1600,
+        h: 1000,
+        alt: {
+          en: 'A page: the planet’s horizon and its colour',
+          it: 'Una pagina: l’orizzonte del pianeta e il suo colore',
+        },
+      },
+      {
+        src: 'assets/projects/nightsky-design-system.webp',
+        w: 1600,
+        h: 1000,
+        alt: { en: 'The design system behind the site', it: 'Il design system del sito' },
+      },
+      {
+        src: 'assets/projects/nightsky-mobile.webp',
+        w: 780,
+        h: 1688,
+        alt: { en: 'The galaxy map on a phone', it: 'La mappa-galassia su smartphone' },
+      },
+    ],
     link: {
       href: 'https://github.com/CristianMusto/CristianMusto.github.io',
       label: 'github.com/CristianMusto',
