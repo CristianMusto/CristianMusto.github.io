@@ -24,6 +24,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          check-latest: true
           cache: npm
 
       # package-lock.json must be committed and in sync with package.json (run `npm install` locally).
@@ -68,6 +69,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          check-latest: true
           cache: npm
 
       - name: Install

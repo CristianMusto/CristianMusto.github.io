@@ -2,7 +2,7 @@
 
 Il portfolio di Cristian Musto, software developer e UI/UX designer: la home è una galassia, le sezioni sono sistemi
 stellari e le pagine sono pianeti. Nato come Skyward, il sito del suo studio di design.
-Angular 20, prerender statico, inglese (predefinito) e italiano, pubblicato su GitHub Pages:
+Angular 22, prerender statico, inglese (predefinito) e italiano, pubblicato su GitHub Pages:
 https://cristianmusto.github.io/
 
 ## Avvio
