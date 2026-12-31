@@ -1045,4 +1045,75 @@ export const PROJECTS: ProjectData[] = [
       },
     ],
   },
+  {
+    key: 'react-portfolio',
+    parent: 'personal-projects',
+    type: 'project',
+    name: {
+      en: 'React portfolio',
+      it: 'Portfolio in React',
+    },
+    kind: {
+      en: 'Portfolio · 2022 – 2023',
+      it: 'Portfolio · 2022 – 2023',
+    },
+    desc: {
+      en: 'My first portfolio: a one-page React site with my projects at NSS Magazine, my skills and my certificates.',
+      it: 'Il mio primo portfolio: un sito React a pagina singola con i progetti in NSS Magazine, le competenze e i certificati.',
+    },
+    stack: 'React, JavaScript, Sass, Swiper, AOS, tsParticles',
+    link: {
+      href: 'https://github.com/CristianMusto/react-portfolio',
+      label: 'github.com/CristianMusto',
+      aria: {
+        en: 'React portfolio source code on GitHub (opens in a new tab)',
+        it: 'Codice sorgente del portfolio in React su GitHub (si apre in una nuova scheda)',
+      },
+    },
+    facts: [
+      {
+        k: {
+          en: 'Type',
+          it: 'Tipo',
+        },
+        v: {
+          en: 'Personal project',
+          it: 'Progetto personale',
+        },
+      },
+      {
+        k: {
+          en: 'Role',
+          it: 'Ruolo',
+        },
+        v: {
+          en: 'Design and development',
+          it: 'Design e sviluppo',
+        },
+      },
+      {
+        k: {
+          en: 'Year',
+          it: 'Anno',
+        },
+        v: '2022 – 2023',
+      },
+      {
+        k: 'Stack',
+        v: 'React, JavaScript, Sass, Swiper, AOS, tsParticles',
+      },
+    ],
+    challenge: {
+      en: 'After the front-end course I needed one place to show my first projects at NSS Magazine, what I knew and my certificates.',
+      it: 'Dopo il corso front-end mi serviva un unico posto per mostrare i primi progetti in NSS Magazine, le mie competenze e i certificati.',
+    },
+    solution: {
+      en: 'A one-page React app with Sass modules: a cover with animated particles, animations on scroll, a light and dark theme switch, and a carousel of projects loaded from JSON files.',
+      it: 'Un’app React a pagina singola con moduli Sass: una copertina con particelle animate, animazioni allo scroll, un interruttore tra tema chiaro e scuro e un carosello di progetti caricati da file JSON.',
+    },
+    result: {
+      en: 'Online at cristianmusto.github.io/react-portfolio until 2026, when NightSky replaced it: the old address now leads to the new site.',
+      it: 'Online su cristianmusto.github.io/react-portfolio fino al 2026, quando NightSky l’ha sostituito: il vecchio indirizzo ora porta al nuovo sito.',
+    },
+  },
 ];
