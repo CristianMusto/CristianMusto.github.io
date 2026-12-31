@@ -4,7 +4,7 @@
  * tutorial, overlays (screenshot viewer, 404), contact form and case-study demos.
  */
 import { h } from './vnode';
-import { HOME, LOGO, PC, PJ, PL, SYS, STR, TILT, clamp, hexRgb } from './data';
+import { GALAXIES, GALAXY, HOME, LOGO, PC, PJ, PL, SYS, STR, TILT, clamp, hexRgb } from './data';
 import type { EngineCtx, FormField, Palette, PlanetView, StarSystem } from './types';
 
 const MOBILE = 760;
@@ -100,6 +100,8 @@ interface ViewCtx extends EngineCtx {
   shotBtn?: HTMLElement | null;
   lostBtn?: HTMLElement | null;
   langBusy?: boolean;
+  uniTitle?: HTMLElement | null;
+  uwraps: (HTMLElement | null)[];
   raf: number;
 
   land(): void;
@@ -205,6 +207,7 @@ export const view = {
       // Hero shortcuts: jump straight into Work or Contact with the usual animation.
       heroWork: () => jumpTo(this, WORK_SYSTEM),
       heroContact: () => jumpTo(this, CONTACT_SYSTEM),
+      ...galaxyVals(this),
       clearSel: this.clear,
       goHome: this.goHome,
       jump: this.jump,
@@ -212,7 +215,12 @@ export const view = {
 
       ...cardVals(this, mobile, vh),
       cardOn: cardIndex >= 0 && !list && phase === 'map',
-      heroEyebrow: here === HOME ? STR.heroEyebrowHome : STR.youAreHere3 + SYS[here].name,
+      heroEyebrow:
+        here === HOME
+          ? GALAXY
+            ? GALAXIES[GALAXY].name
+            : STR.heroEyebrowHome
+          : STR.youAreHere3 + SYS[here].name,
       sel: {
         ...cardSystem,
         cta:
@@ -230,6 +238,32 @@ export const view = {
     };
   },
 };
+
+/** Hero of an extra galaxy and the buttons of the universe view. */
+function galaxyVals(ctx: ViewCtx): Vals {
+  const current = GALAXIES[GALAXY];
+  const universeOn = ctx.state.phase === 'universe';
+  return {
+    galaxyName: current.name,
+    galaxyHero: GALAXY ? { ...current.hero, link: current.link, first: STR.jumpTo + SYS[0].name } : null,
+    hasUniverse: GALAXIES.length > 1,
+    showUniverse: universeOn,
+    openUniverse: () => ctx.openUniverse(),
+    closeUniverse: ctx.closeUniverse,
+    uniTitleRef: ((el: HTMLElement | null) => (ctx.uniTitle = el)) as Ref,
+    galaxies: universeOn
+      ? GALAXIES.map((g, i) => ({
+          name: g.name,
+          desc: g.desc,
+          hex: g.hex,
+          here: i === GALAXY,
+          aria: `${i === GALAXY ? STR.backTo : STR.travelTo}${g.name}. ${g.desc}`,
+          ref: ((el: HTMLElement | null) => (ctx.uwraps[i] = el)) as Ref,
+          go: () => ctx.travelTo(i),
+        }))
+      : [],
+  };
+}
 
 /** Selects a system and starts the jump (same as picking it on the map and pressing Enter). */
 function jumpTo(ctx: ViewCtx, system: number): void {
@@ -503,7 +537,8 @@ function pageVals(ctx: ViewCtx): Vals {
   const prev = j > 0 ? planets[j - 1] : null;
   const next = planets[j + 1];
   const hasNext = !!next && !next.ghost;
-  const isContact = system.id === 'contact';
+  // The last page leads to Contact, or to the map when this galaxy has no Contact.
+  const isContact = system.id === 'contact' || !SYS.some(s => s.id === 'contact');
   const palette = p.c ?? PC['ice'];
   const type = p.type || 'about';
   const lvColor = (it: SkillItem, n: number) => ((it.lv ?? 0) >= n ? system.hex : 'transparent');
@@ -698,8 +733,9 @@ function overlayVals(ctx: ViewCtx): Vals {
         const i = SYS.indexOf(s);
         ctx.lostTrap(false);
         ctx.setState({ lost: null });
-        ctx.routePath = '/' + s.id;
-        ctx.deps.navigate('/' + s.id, true);
+        const base = GALAXIES[GALAXY].id ? '/' + GALAXIES[GALAXY].id : '';
+        ctx.routePath = `${base}/${s.id}`;
+        ctx.deps.navigate(ctx.routePath, true);
         ctx.openDirect(i, -1);
       },
     })),
@@ -845,12 +881,12 @@ function caseStudyVals(ctx: ViewCtx): Vals {
   const tyIndex = st['tyI'] as number;
   const miniSel = st['miniSel'] as number;
   const jumpBusy = !!st['jumpBusy'];
-  const tySystem = SYS[tyIndex];
+  const tySystem = GALAXIES[0].systems[tyIndex];
   const contrast = (luminance(tySystem.hex) + 0.05) / (luminance('#0B0A1F') + 0.05);
   return {
     logoDemo: logoDemo(st['logoPlay'] as number),
     logoReplay: () => ctx.setState(s => ({ logoPlay: (s['logoPlay'] as number) + 1 })),
-    tySw: SYS.map((s, i) => ({
+    tySw: GALAXIES[0].systems.map((s, i) => ({
       name: s.name,
       hex: s.hex,
       on: i === tyIndex,
@@ -868,7 +904,7 @@ function caseStudyVals(ctx: ViewCtx): Vals {
     miniGalRef: ((el: HTMLCanvasElement | null) => ctx.attachMini('gal', el)) as Ref<HTMLCanvasElement>,
     miniJumpRef: ((el: HTMLCanvasElement | null) => ctx.attachMini('jump', el)) as Ref<HTMLCanvasElement>,
     aboutGalRef: ctx.aboutGalRef,
-    mChips: SYS.map((s, i) => ({
+    mChips: GALAXIES[0].systems.map((s, i) => ({
       name: s.name,
       hex: s.hex,
       on: i === miniSel,
@@ -876,11 +912,11 @@ function caseStudyVals(ctx: ViewCtx): Vals {
       bg: i === miniSel ? 'rgba(36,31,77,.85)' : 'transparent',
       pick: () => ctx.setState({ miniSel: i }),
     })),
-    mSelHex: SYS[miniSel].hex,
+    mSelHex: GALAXIES[0].systems[miniSel].hex,
     jumpDemo: ctx.jumpDemo,
     jumpBusy,
     jumpOp: jumpBusy ? 0.6 : 1,
-    jumpLabel: jumpBusy ? STR.jumping : STR.startTheJumpTo + SYS[miniSel].name,
+    jumpLabel: jumpBusy ? STR.jumping : STR.startTheJumpTo + GALAXIES[0].systems[miniSel].name,
   };
 }
 
@@ -900,7 +936,7 @@ function logoDemo(play: number) {
       {
         fill: '#F2EEE6',
         fillOpacity: 0,
-        stroke: SYS[1].hex,
+        stroke: GALAXIES[0].systems[1].hex,
         strokeWidth: 5,
         strokeLinejoin: 'round',
       },

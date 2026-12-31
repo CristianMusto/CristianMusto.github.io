@@ -18,6 +18,7 @@ import { input } from './input';
 import { scene } from './scene';
 import { overlay } from './overlay';
 import { navigation } from './navigation';
+import { universe } from './universe';
 import { view } from './view';
 import type { Camera, CameraTarget, EngineState } from './types';
 
@@ -49,6 +50,7 @@ export class GalaxyEngine extends EngineBase<EngineState> {
   declare componentDidUpdate: (props: unknown, prevState: unknown) => void;
   declare componentWillUnmount: () => void;
   declare onRoute: (path: string) => void;
+  declare enterRouteGalaxy: () => void;
 
   /** Current path without language, e.g. '/projects/personal-projects/nightsky'. Set by the host before mount. */
   routePath = '/';
@@ -85,6 +87,8 @@ export class GalaxyEngine extends EngineBase<EngineState> {
     'land',
     'goHome',
     'back',
+    'openUniverse',
+    'closeUniverse',
   ] as const;
 
   override state: EngineState = {
@@ -128,6 +132,7 @@ export class GalaxyEngine extends EngineBase<EngineState> {
   holds: (HTMLElement | null)[] = [];
   pwraps: (HTMLElement | null)[] = [];
   phalos: (HTMLElement | null)[] = [];
+  uwraps: (HTMLElement | null)[] = [];
   sky: HTMLElement | null = null;
   arrive: HTMLElement | null = null;
 
@@ -143,6 +148,7 @@ export class GalaxyEngine extends EngineBase<EngineState> {
   vel = 0;
   idle = 0;
   cxOff = 0;
+  uniMix = 0;
   swY = 0;
   swP = 0;
 
@@ -188,5 +194,6 @@ Object.assign(
   scene,
   overlay,
   navigation,
+  universe,
   view,
 );

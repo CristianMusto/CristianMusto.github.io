@@ -2,7 +2,8 @@
  * The galaxy scene: canvas sizing, sprite cache, procedural starfield (seeded, so every
  * visitor sees the same sky), the camera, the per-frame render and the warp tunnel.
  */
-import { HOME, NEB, RG, SYS, STR, clamp, gauss, pickT, rnd } from './data';
+import { GALAXIES, GALAXY, HOME, NEB, RG, SYS, STR, clamp, gauss, pickT, rnd } from './data';
+import { galaxyOffset } from './universe';
 import type { EngineCtx, Vec3, Warp } from './types';
 
 const TAU = 6.283;
@@ -136,6 +137,9 @@ interface Basis {
 }
 
 interface SceneCtx extends EngineCtx {
+  /** 0 on the map, 1 in the universe view, eased in between. */
+  uniMix: number;
+  drawGalaxies(c: CanvasRenderingContext2D, P: Project, mix: number): void;
   q?: number;
   dpr: number;
   ctx: CanvasRenderingContext2D | null;
@@ -575,7 +579,11 @@ export const scene = {
     const { C, fw, r, u } = this.basis();
     const F = (this.F = Math.min(W, H * 1.15) * 0.95);
     const cx = layout ? layout.cx : W / 2 + this.cxOff;
-    const cy = layout ? layout.cy : H * 0.4;
+    // The universe is centred on screen; the map sits higher, above the hero.
+    const uniTarget = st.phase === 'universe' ? 1 : 0;
+    this.uniMix += (uniTarget - this.uniMix) * (reduced ? 1 : 1 - Math.pow(0.02, dt));
+    if (Math.abs(uniTarget - this.uniMix) < 0.002) this.uniMix = uniTarget;
+    const cy = layout ? layout.cy : H * (0.4 + 0.12 * this.uniMix);
     const P: Project = (x, y, z) => {
       const dx = x - C[0];
       const dy = y - C[1];
@@ -596,8 +604,9 @@ export const scene = {
     c.clearRect(0, 0, W, H);
     drawSkySphere(this, c, { fw, r, u }, F, cx, cy);
     drawNebulae(this, c, P, visible, s, mo);
+    if (this.uniMix > 0) this.drawGalaxies(c, P, this.uniMix);
     this.bhScr = null;
-    if (((this.props['blackHole'] as boolean) ?? true) && this.bh) {
+    if (this.uniMix < 0.3 && ((this.props['blackHole'] as boolean) ?? true) && this.bh) {
       const bp = P(...this.bh.p);
       if (bp) {
         const Rp = clamp(this.bh.R * bp[2], 6, 220);
@@ -630,7 +639,8 @@ export const scene = {
     const k = Math.min(1, elapsed / warp.dur);
     /** Entry: the destination star fills the screen after the jump. */
     const entry = warp.entry ? clamp((elapsed - warp.dur) / warp.entry, 0, 1) : 1;
-    const fadeOut = 1 - entry;
+    // Jumps without an entry (intro, travel between galaxies) hand over to the next view at full strength.
+    const fadeOut = warp.entry ? 1 - entry : 1;
     const speed = warpSpeed(k);
     const end = warp.end || [W / 2, H * 0.4];
 
@@ -803,13 +813,24 @@ function seedDistantGalaxies(
   galaxyCount: number,
   add: (s: Star) => void,
 ): void {
+  // The other galaxies of the universe come first and keep their place; the anonymous ones move
+  // further back, so they stay behind the universe view.
+  const others = GALAXIES.length > 1;
+  const nearest = others ? UNIVERSE_BACKDROP : 2600;
+  GALAXIES.forEach((_, i) => {
+    if (i === GALAXY) return;
+    const c = galaxyOffset(i);
+    const region: Region = { c, Rr: RG * 0.8, a: 0.12, b: i * 1.7, D: Math.hypot(...c) };
+    ctx.regions.push(region);
+    seedRegionStars(ctx, region, Math.round(count * 0.8), 3, add);
+  });
   let attempts = 0;
   for (let placed = 0; placed < galaxyCount && attempts < 900;) {
     attempts++;
     const u = rnd() * 1.3 - 0.65;
     const t = rnd() * TAU;
     const sn = Math.sqrt(1 - u * u);
-    const D = 2600 + Math.pow(rnd(), 0.8) * 6500;
+    const D = nearest + Math.pow(rnd(), 0.8) * 6500;
     const Rr = 420 + rnd() * 620;
     const dir: Vec3 = [sn * Math.cos(t), u, sn * Math.sin(t)];
     const angularSize = Math.atan((Rr * 1.15) / D);
@@ -826,53 +847,64 @@ function seedDistantGalaxies(
     const a = (rnd() - 0.5) * 1.4;
     const b = rnd() * TAU;
     const centre = dir.map(v => v * D) as Vec3;
-    ctx.regions.push({ c: centre, Rr, a, b, D });
+    const region: Region = { c: centre, Rr, a, b, D };
+    ctx.regions.push(region);
     const starCount = Math.round(count * 0.38 * Math.min(1, 10 / Math.max(galaxyCount, 1)) * 1.6);
-    const arms = 2 + Math.floor(rnd() * 2);
-    for (let i = 0; i < starCount; i++) {
-      const radius = Rr * Math.pow(rnd(), 0.72);
-      const angle = ((i % arms) * TAU) / arms + (radius / Rr) * 5.3 + gauss() * 0.28 * (1 + radius / Rr);
-      const local = rotate(
-        [
-          Math.cos(angle) * radius + gauss() * 18,
-          gauss() * (26 * (1 - radius / Rr) + 6),
-          Math.sin(angle) * radius + gauss() * 18,
-        ],
-        a,
-        b,
-      );
-      add({
-        x: centre[0] + local[0],
-        y: centre[1] + local[1],
-        z: centre[2] + local[2],
-        m: 1.2 + Math.pow(rnd(), 5) * 4.5,
-        a: 0.4 + rnd() * 0.55,
-        c: pickT(),
-        p: 9 + rnd() * 14,
-        ph: rnd() * TWO_PI,
-      });
-    }
-    for (let i = 0; i < Math.round(starCount * 0.25); i++)
-      add({
-        x: centre[0] + gauss() * Rr * 0.1,
-        y: centre[1] + gauss() * Rr * 0.05,
-        z: centre[2] + gauss() * Rr * 0.1,
-        m: 1 + Math.pow(rnd(), 4) * 3,
-        a: 0.4 + rnd() * 0.5,
-        c: BULGE_TINTS[0],
-        p: 9 + rnd() * 14,
-        ph: rnd() * TWO_PI,
-      });
-    for (let n = 0; n < 3; n++) {
-      const radius = Rr * (0.25 + rnd() * 0.6);
-      const angle = rnd() * TAU;
-      const local = rotate([Math.cos(angle) * radius, 0, Math.sin(angle) * radius], a, b);
-      ctx.hot.push({
-        p: [centre[0] + local[0], centre[1] + local[1], centre[2] + local[2]],
-        c: pick(HOT_COLORS),
-        sc: Rr / 600,
-      });
-    }
+    seedRegionStars(ctx, region, starCount, 2 + Math.floor(rnd() * 2), add);
+  }
+}
+
+/** Spiral arms, warm centre and hot spots of one distant galaxy. */
+function seedRegionStars(
+  ctx: SceneCtx,
+  { c: centre, Rr, a, b }: Region,
+  starCount: number,
+  arms: number,
+  add: (s: Star) => void,
+): void {
+  for (let i = 0; i < starCount; i++) {
+    const radius = Rr * Math.pow(rnd(), 0.72);
+    const angle = ((i % arms) * TAU) / arms + (radius / Rr) * 5.3 + gauss() * 0.28 * (1 + radius / Rr);
+    const local = rotate(
+      [
+        Math.cos(angle) * radius + gauss() * 18,
+        gauss() * (26 * (1 - radius / Rr) + 6),
+        Math.sin(angle) * radius + gauss() * 18,
+      ],
+      a,
+      b,
+    );
+    add({
+      x: centre[0] + local[0],
+      y: centre[1] + local[1],
+      z: centre[2] + local[2],
+      m: 1.2 + Math.pow(rnd(), 5) * 4.5,
+      a: 0.4 + rnd() * 0.55,
+      c: pickT(),
+      p: 9 + rnd() * 14,
+      ph: rnd() * TWO_PI,
+    });
+  }
+  for (let i = 0; i < Math.round(starCount * 0.25); i++)
+    add({
+      x: centre[0] + gauss() * Rr * 0.1,
+      y: centre[1] + gauss() * Rr * 0.05,
+      z: centre[2] + gauss() * Rr * 0.1,
+      m: 1 + Math.pow(rnd(), 4) * 3,
+      a: 0.4 + rnd() * 0.5,
+      c: BULGE_TINTS[0],
+      p: 9 + rnd() * 14,
+      ph: rnd() * TWO_PI,
+    });
+  for (let n = 0; n < 3; n++) {
+    const radius = Rr * (0.25 + rnd() * 0.6);
+    const angle = rnd() * TAU;
+    const local = rotate([Math.cos(angle) * radius, 0, Math.sin(angle) * radius], a, b);
+    ctx.hot.push({
+      p: [centre[0] + local[0], centre[1] + local[1], centre[2] + local[2]],
+      c: pick(HOT_COLORS),
+      sc: Rr / 600,
+    });
   }
 }
 
@@ -974,6 +1006,9 @@ function heroShift(W: number, H: number): number {
   return clamp(W / 2 - reach - 40, 0, W * 0.14);
 }
 
+/** Distance of the anonymous galaxies when there is a universe to look at. */
+const UNIVERSE_BACKDROP = 9500;
+
 /** Spin, idle drift, flights to targets, the intro approach and easing towards the target camera. */
 function updateCamera(ctx: SceneCtx, t: number, dt: number, mo: number): void {
   const { cam, tgt, state: st } = ctx;
@@ -986,7 +1021,8 @@ function updateCamera(ctx: SceneCtx, t: number, dt: number, mo: number): void {
     cam.yaw += ctx.vel;
     ctx.vel *= Math.pow(0.03, dt);
   }
-  if (!reduced && !ctx.drag && t - ctx.idle > (st.sel >= 0 ? 1200 : 2200))
+  // No idle spin in the universe view: the galaxies are buttons and should hold still.
+  if (!reduced && !ctx.drag && st.phase !== 'universe' && t - ctx.idle > (st.sel >= 0 ? 1200 : 2200))
     cam.yaw += dt * (st.sel >= 0 ? 0.11 : 0.03) * Math.min(mo, 2);
   ctx.swY = 0;
   ctx.swP = 0;

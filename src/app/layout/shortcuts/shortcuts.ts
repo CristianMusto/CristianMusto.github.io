@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, input, viewChild } from '@angular/core';
+import { GALAXIES } from '../../content/galaxies';
 import type { UiStrings } from '../../i18n/ui-strings';
 
 /** Window event the header button fires to open the list. */
@@ -28,6 +29,7 @@ function shortcutGroups(t: UiStrings): ShortcutGroup[] {
         { keys: [['R'], ['0']], label: t.scRecenter },
         { keys: [['L']], label: t.scList },
         { keys: [['M']], label: t.scMap },
+        ...(GALAXIES.length ? [{ keys: [['U']], label: t.openUniverse }] : []),
         { keys: [['Esc']], label: t.scEscMap },
       ],
     },

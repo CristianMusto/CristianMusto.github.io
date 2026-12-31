@@ -12,9 +12,9 @@ import {
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
-import { planetsFor, projectsFor, type Lang } from '../content';
+import { galaxiesFor, planetsFor, projectsFor, type Lang } from '../content';
 import type { EngineHost } from '../engine/base';
-import type { PlanetView, ProjectView } from '../engine/types';
+import type { GalaxySource, PlanetView, ProjectView } from '../engine/types';
 import { GalaxyEngine, initData } from '../engine/engine';
 import { ENGINE_STRINGS } from '../i18n/engine-strings';
 import { UI_STRINGS, type UiStrings } from '../i18n/ui-strings';
@@ -68,6 +68,7 @@ export class EngineStore {
       ENGINE_STRINGS[this.lang],
       planetsFor(this.lang) as unknown as Record<string, PlanetView[]>,
       projectsFor(this.lang) as unknown as ProjectView[],
+      galaxiesFor(this.lang) as unknown as GalaxySource[],
     );
     this.engine = new GalaxyEngine(host, {
       send: values => sendContact(values, this.lang),
@@ -78,6 +79,7 @@ export class EngineStore {
       },
     });
     this.engine.routePath = this.pathOf(this.router.url);
+    this.engine.enterRouteGalaxy();
 
     this.router.events
       .pipe(

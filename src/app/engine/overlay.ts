@@ -37,6 +37,7 @@ const TAU = Math.PI * 2;
 
 /** Fields and elements of the engine that the overlay reads or writes. */
 interface OverlayCtx extends EngineCtx {
+  placeUniverse(P: Project): void;
   navEl?: HTMLElement | null;
   /** Idle and active route paths in the SVG layer. */
   pIdle?: SVGPathElement | null;
@@ -259,6 +260,7 @@ const easeOut = (t: number, power: number) => 1 - Math.pow(1 - t, power);
 export const overlay = {
   /** Galaxy map pass. `P` projects points, `s` is the time in seconds, `mo` the motion level (0 = reduced). */
   place(this: OverlayCtx, P: Project, s: number, mo: number): void {
+    if (this.state.phase === 'universe') this.placeUniverse(P);
     if (this.state.phase !== 'map') return;
     const now = performance.now();
     const reveal = this.revealAt;

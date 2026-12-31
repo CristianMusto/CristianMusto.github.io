@@ -3,10 +3,11 @@ import { skills } from './skills';
 import { lab } from './lab';
 import { about } from './about';
 import { contact } from './contact';
+import { GALAXIES } from './galaxies';
 import type { Lang, PlanetData, ProjectData } from './types';
 
 export * from './types';
-export { PROJECTS };
+export { GALAXIES, PROJECTS };
 
 /** Planet palettes: [light, mid, dark]. */
 export const PC: Record<string, string[]> = {
@@ -46,6 +47,9 @@ export const planetsFor = (lang: Lang) => pick(CONTENT, lang) as Record<string, 
 
 /** Project detail pages in the page language. */
 export const projectsFor = (lang: Lang) => pick(PROJECTS, lang) as Record<string, unknown>[];
+
+/** Extra galaxies in the page language. */
+export const galaxiesFor = (lang: Lang) => pick(GALAXIES, lang) as Record<string, unknown>[];
 
 /** Every project, typed (used by the server routes). */
 export type { ProjectData };

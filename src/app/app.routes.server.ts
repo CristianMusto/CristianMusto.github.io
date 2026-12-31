@@ -1,10 +1,45 @@
 import { RenderMode, type ServerRoute } from '@angular/ssr';
-import { CONTENT, PROJECTS } from './content';
+import { CONTENT, GALAXIES, PROJECTS } from './content';
 
 const LANGS = ['en', 'it'];
 const SYSTEMS = Object.keys(CONTENT);
 
 // Every real URL is prerendered, so deep links work on GitHub Pages without a server.
+/** The universe view and every page of the extra galaxies. */
+const universeRoutes: ServerRoute[] = GALAXIES.length
+  ? [
+      {
+        path: ':lang/universe',
+        renderMode: RenderMode.Prerender,
+        getPrerenderParams: async () => LANGS.map(lang => ({ lang })),
+      },
+      ...GALAXIES.flatMap(({ id, systems, projects = [] }): ServerRoute[] => {
+        const planets = systems.flatMap(s =>
+          s.planets.filter(p => !p.ghost).map(p => ({ system: s.id, planet: p.key })),
+        );
+        const pages = (path: string, params: Record<string, string>[]): ServerRoute => ({
+          path: `:lang/${id}${path}`,
+          renderMode: RenderMode.Prerender,
+          getPrerenderParams: async () => LANGS.flatMap(lang => params.map(p => ({ lang, ...p }))),
+        });
+        return [
+          pages('', [{}]),
+          pages(
+            '/:system',
+            systems.map(s => ({ system: s.id })),
+          ),
+          pages('/:system/:planet', planets),
+          pages(
+            '/:system/:planet/:project',
+            projects.flatMap(q =>
+              planets.filter(p => p.planet === q.parent).map(p => ({ ...p, project: q.key })),
+            ),
+          ),
+        ];
+      }),
+    ]
+  : [];
+
 export const serverRoutes: ServerRoute[] = [
   { path: '', renderMode: RenderMode.Prerender },
   {
@@ -14,6 +49,7 @@ export const serverRoutes: ServerRoute[] = [
       return LANGS.map(lang => ({ lang }));
     },
   },
+  ...universeRoutes,
   {
     path: ':lang/:system',
     renderMode: RenderMode.Prerender,

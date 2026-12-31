@@ -4,7 +4,7 @@
  * - Engine -> URL: syncRoute() after every state change.
  * - URL -> engine: onRoute() on links, back/forward and deep links.
  */
-import { DHOME, HOME, PC, PJ, PL, STR, SYS, rnd, slug } from './data';
+import { DHOME, GALAXIES, GALAXY, HOME, PC, PJ, PL, STR, SYS, rnd, setGalaxy, slug } from './data';
 import { arrivalStarSize, snapshotCanvas } from './navigation';
 import type { EngineCtx, PlanetView, RouteTarget } from './types';
 
@@ -19,35 +19,54 @@ export const router = {
     } catch {
       /* malformed escape: treat as unknown path */
     }
-    const [systemId, planetKey, projectKey] = path.split('/');
-    const system = SYS.findIndex(s => s.id === systemId);
-    if (system < 0 || system === HOME) {
+    const segments = path.split('/');
+    if (path === 'universe' && GALAXIES.length > 1)
+      return { universe: true, system: -1, planet: -1, project: null, bad: null };
+    // '/<galaxy>/…' for the extra galaxies, no prefix for the portfolio.
+    const index = GALAXIES.findIndex(g => g.id && g.id === segments[0]);
+    const galaxy = index > 0 ? { galaxy: index } : {};
+    if (index > 0) segments.shift();
+    const { systems, planets, projects } = GALAXIES[Math.max(0, index)];
+    const [systemId, planetKey, projectKey] = segments;
+    const system = systems.findIndex(s => s.id === systemId);
+    if (system < 0 || systemId === 'home') {
       const known = !systemId || systemId === 'home';
-      return { system: -1, planet: -1, project: null, bad: known ? null : path };
+      return { ...galaxy, system: -1, planet: -1, project: null, bad: known ? null : path };
     }
     const planet = planetKey
-      ? (PL[systemId] ?? []).findIndex(p => !p.ghost && planetSlug(p) === planetKey)
+      ? (planets[systemId] ?? []).findIndex(p => !p.ghost && planetSlug(p) === planetKey)
       : -1;
-    const parent = planet >= 0 ? planetSlug(PL[systemId][planet]) : '';
+    const parent = planet >= 0 ? planetSlug(planets[systemId][planet]) : '';
     const project = projectKey
-      ? (PJ.find(q => q.key === projectKey && q.parent === parent)?.key ?? null)
+      ? (projects.find(q => q.key === projectKey && q.parent === parent)?.key ?? null)
       : null;
     const bad = (planetKey && planet < 0) || (projectKey && !project) ? path : null;
-    return { system, planet, project, bad };
+    return { ...galaxy, system, planet, project, bad };
+  },
+
+  /** Before the first render: a deep link into another galaxy starts there. */
+  enterRouteGalaxy(this: EngineCtx): void {
+    const { galaxy = 0, bad } = this.parseRoute();
+    if (!galaxy || bad) return;
+    setGalaxy(galaxy);
+    this.state = { ...this.state, here: HOME, visited: { [HOME]: true } };
   },
 
   /** Path for the current state, or null while in transit (intro, jump, black hole). */
   pathForState(this: EngineCtx): string | null {
     const { intro, phase, sel, psel, proj } = this.state;
     if (intro || this.warp || this.egg) return null;
-    if (phase === 'map') return '/';
+    if (phase === 'universe') return '/universe';
+    const galaxy = GALAXIES[GALAXY].id;
+    const base = galaxy ? '/' + galaxy : '';
+    if (phase === 'map') return base || '/';
     if (sel < 0) return null;
     const id = SYS[sel].id;
-    if (phase === 'arrive') return '/' + id;
+    if (phase === 'arrive') return `${base}/${id}`;
     if (phase === 'page') {
       const planet = (PL[id] ?? [])[psel];
-      if (!planet) return '/' + id;
-      return `/${id}/${planetSlug(planet)}` + (proj ? '/' + proj : '');
+      if (!planet) return `${base}/${id}`;
+      return `${base}/${id}/${planetSlug(planet)}` + (proj ? '/' + proj : '');
     }
     return null;
   },
@@ -70,7 +89,7 @@ export const router = {
     const st = this.state;
     if (st.intro || this.warp || this.egg || st.phase === 'jump') return;
 
-    const { system, planet, project, bad } = this.parseRoute();
+    const { galaxy = 0, universe, system, planet, project, bad } = this.parseRoute();
     if (bad) {
       this.setState({ lost: '/' + bad });
       return;
@@ -83,6 +102,25 @@ export const router = {
     // Changes made while applying a URL replace history instead of pushing.
     this.popping = true;
     setTimeout(() => (this.popping = false), 80);
+
+    if (universe) {
+      this.openUniverse();
+      return;
+    }
+    if (galaxy !== GALAXY) {
+      if (system < 0) {
+        this.travelTo(galaxy);
+        return;
+      }
+      this.loadGalaxy(galaxy);
+      this.openDirect(system, planet, project);
+      return;
+    }
+    if (st.phase === 'universe') {
+      if (system < 0) this.closeUniverse();
+      else this.openDirect(system, planet, project);
+      return;
+    }
 
     if (system < 0) {
       if (st.phase === 'page') this.setState({ phase: 'arrive' }, () => this.back());
@@ -125,9 +163,10 @@ export const router = {
 
   lostHome(this: EngineCtx): void {
     this.lostTrap(false);
+    const home = GALAXIES[GALAXY].id ? '/' + GALAXIES[GALAXY].id : '/';
     this.setState({ lost: null, live: STR.backOnTheGalaxy });
-    this.routePath = '/';
-    this.deps.navigate('/', true);
+    this.routePath = home;
+    this.deps.navigate(home, true);
     if (this.state.phase !== 'map') this.goHome();
     else setTimeout(() => this.startCoach(), 900);
   },
@@ -252,6 +291,10 @@ export const router = {
   /** Leaves the current system and jumps to Contact. */
   toContatti(this: EngineCtx): void {
     const contact = SYS.findIndex(s => s.id === 'contact');
+    if (contact < 0) {
+      this.setState({ phase: 'arrive' }, () => this.back());
+      return;
+    }
     this.setState({ psel: -1, proj: null, phase: 'map', here: this.state.sel, sel: -1 }, () => {
       this.select(contact);
       setTimeout(() => this.jump(), 60);

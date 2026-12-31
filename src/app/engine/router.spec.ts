@@ -1,9 +1,9 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { planetsFor, projectsFor } from '../content';
 import { ENGINE_STRINGS } from '../i18n/engine-strings';
-import { PJ, PL, SYS, initData } from './data';
+import { GALAXIES, PJ, PL, SYS, initData, setGalaxy } from './data';
 import { router } from './router';
-import type { PlanetView, ProjectView } from './types';
+import type { GalaxySource, PlanetView, ProjectView } from './types';
 
 /** Minimal engine stand-in: only what parseRoute / pathForState / syncRoute read. */
 function fakeEngine(overrides: Record<string, unknown> = {}) {
@@ -149,5 +149,65 @@ describe('syncRoute', () => {
     const engine = fakeEngine({ state: { phase: 'map' }, routePath: '/projects', popping: true });
     router.syncRoute.call(engine);
     expect(engine.deps.navigate).toHaveBeenCalledWith('/', true);
+  });
+});
+
+describe('with a second galaxy', () => {
+  const extra: GalaxySource = {
+    id: 'app',
+    name: 'App',
+    desc: '',
+    hex: '#ffffff',
+    p: [3000, 0, 0],
+    systems: [
+      {
+        id: 'about',
+        name: 'About the app',
+        desc: '',
+        meta: '',
+        min: 1,
+        hex: '#ffffff',
+        p: [300, 0, 0],
+        planets: [{ key: 'why', name: 'Why', kind: '', desc: '', size: 30 }],
+      },
+    ],
+  };
+  const load = (galaxies: GalaxySource[]) =>
+    initData(
+      ENGINE_STRINGS.en,
+      planetsFor('en') as unknown as Record<string, PlanetView[]>,
+      projectsFor('en') as unknown as ProjectView[],
+      galaxies,
+    );
+  beforeAll(() => load([extra]));
+  afterEach(() => setGalaxy(0));
+
+  it('reads its map, systems and planets behind its prefix', () => {
+    expect(parse('/app')).toMatchObject({ galaxy: 1, system: -1, bad: null });
+    expect(parse('/app/about')).toMatchObject({ galaxy: 1, system: 0, planet: -1, bad: null });
+    expect(parse('/app/about/why')).toMatchObject({ galaxy: 1, system: 0, planet: 0, bad: null });
+  });
+
+  it('keeps the portfolio paths apart, even with the same section id', () => {
+    const route = parse('/about');
+    expect(route.galaxy).toBeUndefined();
+    expect(GALAXIES[0].systems[route.system].id).toBe('about');
+  });
+
+  it('flags unknown paths inside it', () => {
+    expect(parse('/app/nope').bad).toBe('app/nope');
+  });
+
+  it('writes paths with the prefix of the current galaxy', () => {
+    setGalaxy(1);
+    expect(pathFor({ phase: 'map' })).toBe('/app');
+    expect(pathFor({ phase: 'arrive', sel: 0 })).toBe('/app/about');
+    expect(pathFor({ phase: 'page', sel: 0, psel: 0 })).toBe('/app/about/why');
+    expect(pathFor({ phase: 'universe' })).toBe('/universe');
+  });
+
+  it('has no universe with the portfolio alone', () => {
+    load([]);
+    expect(parse('/universe').bad).toBe('universe');
   });
 });

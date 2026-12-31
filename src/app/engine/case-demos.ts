@@ -3,8 +3,11 @@
  * replay of the jump between systems (leg 05). Both share one animation loop that pauses
  * while the canvases are off screen.
  */
-import { HOME, RG, SYS, STR, clamp, gauss, pickT, rnd } from './data';
+import { GALAXIES, RG, STR, clamp, gauss, pickT, rnd } from './data';
 import type { EngineCtx, Vec3 } from './types';
+
+/** The case study is about the portfolio, whatever galaxy is loaded. */
+const mainSystems = () => GALAXIES[0].systems;
 
 type MiniKind = 'gal' | 'jump';
 type ScreenPoint = [number, number, number];
@@ -210,10 +213,10 @@ export const caseDemos = {
     }
 
     const sel = this.state['miniSel'] as number;
-    const screen = SYS.map(s => P(...s.p));
+    const screen = mainSystems().map(s => P(...s.p));
     m.scr = screen;
     drawMiniRoutes(c, screen, sel, t);
-    SYS.forEach((system, i) => {
+    mainSystems().forEach((system, i) => {
       const p = screen[i];
       if (!p) return;
       const on = i === sel;
@@ -328,7 +331,7 @@ export const caseDemos = {
   jumpDemo(this: CaseDemoCtx): void {
     const mini = this.minis?.jump;
     if (!mini || mini.run) return;
-    const system = SYS[this.state['miniSel'] as number];
+    const system = mainSystems()[this.state['miniSel'] as number];
     for (const particle of mini.parts ?? []) Object.assign(particle, this.spawn(true));
     mini.run = {
       start: performance.now(),
@@ -426,7 +429,7 @@ function drawMiniRoutes(
   sel: number,
   t: number,
 ): void {
-  const home = screen[HOME];
+  const home = screen[mainSystems().length - 1];
   c.globalCompositeOperation = 'source-over';
   if (!home) return;
   c.globalAlpha = 1;
@@ -435,15 +438,15 @@ function drawMiniRoutes(
   c.lineWidth = 1;
   c.beginPath();
   screen.forEach((p, i) => {
-    if (p && i !== HOME) {
+    if (p && i !== mainSystems().length - 1) {
       c.moveTo(home[0], home[1]);
       c.lineTo(p[0], p[1]);
     }
   });
   c.stroke();
   const target = screen[sel];
-  if (target && sel !== HOME) {
-    c.strokeStyle = SYS[sel].hex;
+  if (target && sel !== mainSystems().length - 1) {
+    c.strokeStyle = mainSystems()[sel].hex;
     c.setLineDash([6, 6]);
     c.lineDashOffset = -t / 60;
     c.lineWidth = 1.25;

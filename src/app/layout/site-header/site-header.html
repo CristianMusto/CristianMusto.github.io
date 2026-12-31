@@ -11,7 +11,7 @@
       </g>
     </svg>
     @if (v?.showWordmark) {
-      <span class="wordmark">NightSky</span>
+      <span class="wordmark">{{ txt(v?.galaxyName) || 'NightSky' }}</span>
     }
   </button>
   <div class="header-actions">

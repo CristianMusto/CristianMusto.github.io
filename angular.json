@@ -59,7 +59,13 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/app/content/galaxies/drafts.ts",
+                  "with": "src/app/content/galaxies/drafts.dev.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
