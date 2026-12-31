@@ -23,6 +23,12 @@ const HERO_DELAY = 150;
 const HERO_FADE = 650;
 const HERO_END = 900;
 const HERO_RISE_PX = 12;
+/** Room a system label takes beside its dot (px). */
+const LABEL_REACH = 170;
+/** Visible radius of a system dot (px). */
+const DOT_REACH = 14;
+/** A system drawn over the hero text. */
+const COVERING_OPACITY = '0.15';
 /** How often the hero and hint boxes are measured again (ms). */
 const RECT_REFRESH = 400;
 /** Planets grow out of the star over this time when entering a system (ms). */
@@ -48,7 +54,8 @@ interface OverlayCtx extends EngineCtx {
   /** Start of the label reveal: a timestamp, Infinity = hidden, null = done. */
   revealAt: number | null;
   heroAt: number | null;
-  rc?: (DOMRect | null)[];
+  /** Boxes of the hero's text lines and buttons, and of the hint. */
+  rc?: DOMRect[][];
   rcT: number;
   /** Systems whose label sits on the other side of the dot, so it does not cover another label. */
   labelFlip?: Set<number>;
@@ -66,7 +73,11 @@ interface OverlayCtx extends EngineCtx {
  * Planet label with the side it is flipped to, whether it shows only its number,
  * and its full size (measured while the name is shown).
  */
-type PlanetLabel = HTMLElement & { _fl?: boolean; _cm?: boolean; _full?: { w: number; h: number } };
+type PlanetLabel = HTMLElement & {
+  _fl?: boolean;
+  _cm?: boolean;
+  _full?: { w: number; h: number };
+};
 /** A planet label for this frame: screen centre of its planet, scaled sizes (full and number only) and default side. */
 type PlanetLabelPos = {
   i: number;
@@ -111,7 +122,12 @@ function verticalNudges(
   const placed: Box[] = [];
   for (const i of order) {
     const r = boxes[i] as Box;
-    const shift = (d: number): Box => ({ x0: r.x0, x1: r.x1, y0: r.y0 + d, y1: r.y1 + d });
+    const shift = (d: number): Box => ({
+      x0: r.x0,
+      x1: r.x1,
+      y0: r.y0 + d,
+      y1: r.y1 + d,
+    });
     const clear = (d: number) => {
       const s = shift(d);
       return (d === 0 || (s.y0 >= minY && s.y1 <= maxY)) && placed.every(o => !boxesOverlap(s, o));
@@ -142,11 +158,20 @@ function applyNudge(el: Nudged, target: number, unit = 1): void {
 }
 
 /** Unscaled size of a planet label, full and with the number only. */
-function planetLabelSize(label: PlanetLabel): { w: number; h: number; cw: number; ch: number } {
+function planetLabelSize(label: PlanetLabel): {
+  w: number;
+  h: number;
+  cw: number;
+  ch: number;
+} {
   if (!label._cm || !label._full) label._full = { w: label.offsetWidth || 120, h: label.offsetHeight || 36 };
   const idx = label.firstElementChild as HTMLElement | null;
   // 20 / 8 = the label's horizontal / vertical padding.
-  return { ...label._full, cw: (idx?.offsetWidth ?? 20) + 20, ch: (idx?.offsetHeight ?? 14) + 8 };
+  return {
+    ...label._full,
+    cw: (idx?.offsetWidth ?? 20) + 20,
+    ch: (idx?.offsetHeight ?? 14) + 8,
+  };
 }
 
 /**
@@ -163,7 +188,12 @@ function placePlanetLabels(labels: PlanetLabelPos[]): void {
     const w = compact[k] ? l.cw : l.w;
     const h = compact[k] ? l.ch : l.h;
     const x0 = onLeft ? l.x - l.gap - w : l.x + l.gap;
-    return { x0: x0 - grow, x1: x0 + w + grow, y0: l.y - h / 2 - grow, y1: l.y + h / 2 + grow };
+    return {
+      x0: x0 - grow,
+      x1: x0 + w + grow,
+      y0: l.y - h / 2 - grow,
+      y1: l.y + h / 2 + grow,
+    };
   };
   const farSide = (a: number, b: number) =>
     labels[a].focus !== labels[b].focus
@@ -595,29 +625,54 @@ function fadeInHero(ctx: OverlayCtx, now: number): void {
   }
 }
 
-/** Dims the hero text and hides the hint when a system label passes over them. */
+/** Boxes of an element's text lines and controls: tighter than its own box, which spans the column. */
+function contentRects(el: HTMLElement | null | undefined): DOMRect[] {
+  if (!el?.isConnected) return [];
+  const range = document.createRange();
+  // Blocks report their full width, so only text nodes and buttons are measured.
+  const rects: DOMRect[] = [...el.querySelectorAll('button')].map(b => b.getBoundingClientRect());
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    range.selectNodeContents(walker.currentNode);
+    rects.push(...range.getClientRects());
+  }
+  return rects;
+}
+
+/**
+ * Keeps the hero readable: a system passing over it fades, unless it is hovered or focused, in which
+ * case the hero dims instead. The hint hides when a label covers it.
+ */
 function dimCoveredText(ctx: OverlayCtx, now: number): void {
   if (!ctx.rc || now - ctx.rcT > RECT_REFRESH) {
     ctx.rcT = now;
-    ctx.rc = [ctx.hero, ctx.hint].map(el => (el?.isConnected ? el.getBoundingClientRect() : null));
+    ctx.rc = [ctx.hero, ctx.hint].map(contentRects);
   }
   const screen = ctx.scr ?? [];
-  const covered = (rect: DOMRect | null) =>
-    !!rect &&
-    screen.some(
-      p =>
-        p &&
-        p[0] + 170 > rect.left &&
-        p[0] - 22 < rect.right &&
-        p[1] + 20 > rect.top &&
-        p[1] - 22 < rect.bottom,
-    );
-  const [heroRect, hintRect] = ctx.rc;
-  const { sel, zoomed } = ctx.state;
+  const covers = (i: number, rects: DOMRect[]) => {
+    const p = screen[i];
+    if (!p) return false;
+    const left = p[0] > ctx.W - FLIP_MARGIN !== !!ctx.labelFlip?.has(i);
+    const x0 = p[0] - (left ? LABEL_REACH : DOT_REACH);
+    const x1 = p[0] + (left ? DOT_REACH : LABEL_REACH);
+    return rects.some(r => x1 > r.left && x0 < r.right && p[1] + 20 > r.top && p[1] - 22 < r.bottom);
+  };
+  const [heroRects, hintRects] = ctx.rc;
+  const { sel, zoomed, list } = ctx.state;
   const approaching = !!ctx.approach && now - ctx.approach.start < ctx.approach.dur * 0.65;
+  const heroBack = sel >= 0 || !!zoomed;
+  let activeOverHero = false;
+  SYS.forEach((_, i) => {
+    const wrap = ctx.wraps[i];
+    if (!wrap) return;
+    const over = !heroBack && !list && covers(i, heroRects);
+    const active = over && wrap.matches(':hover, :focus-within');
+    if (active) activeOverHero = true;
+    const opacity = over && !active ? COVERING_OPACITY : '';
+    if (wrap.style.opacity !== opacity) wrap.style.opacity = opacity;
+  });
   if (ctx.hero) {
-    ctx.hero.style.opacity =
-      ctx.egg || approaching ? '0' : sel >= 0 || zoomed || covered(heroRect) ? '.22' : '1';
+    ctx.hero.style.opacity = ctx.egg || approaching ? '0' : heroBack || activeOverHero ? '.22' : '1';
   }
-  if (ctx.hint) ctx.hint.style.opacity = covered(hintRect) ? '0' : '1';
+  if (ctx.hint) ctx.hint.style.opacity = SYS.some((_, i) => covers(i, hintRects)) ? '0' : '1';
 }
