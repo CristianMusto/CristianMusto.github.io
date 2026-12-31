@@ -1062,6 +1062,11 @@ export const PROJECTS: ProjectData[] = [
       it: 'Il mio primo portfolio: un sito React a pagina singola con i progetti in NSS Magazine, le competenze e i certificati.',
     },
     stack: 'React, JavaScript, Sass, Swiper, AOS, tsParticles',
+    cover: 'assets/projects/react-portfolio.webp',
+    coverAlt: {
+      en: 'Cover of my first React portfolio: my name over animated particles on a blue gradient',
+      it: 'Copertina del mio primo portfolio in React: il mio nome su particelle animate e sfondo sfumato blu',
+    },
     link: {
       href: 'https://github.com/CristianMusto/react-portfolio',
       label: 'github.com/CristianMusto',
