@@ -9,7 +9,10 @@ export async function sendContact(values: ContactValues, lang: Lang): Promise<bo
   try {
     const res = await fetch(ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
       body: JSON.stringify({
         access_key: environment.web3formsKey,
         subject: 'NightSky · ' + values.nome,
@@ -18,7 +21,6 @@ export async function sendContact(values: ContactValues, lang: Lang): Promise<bo
         email: values.email,
         message: values.msg,
         language: lang,
-        botcheck: '',
       }),
     });
     const data: { success?: boolean } = await res.json();
