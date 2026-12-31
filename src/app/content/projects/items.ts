@@ -688,14 +688,6 @@ export const PROJECTS: ProjectData[] = [
       en: 'Milan Fashion Week FW23 map on nssmag.com',
       it: 'Mappa della Milan Fashion Week FW23 su nssmag.com',
     },
-    link: {
-      href: 'https://www.nssmag.com/en/pills/31867/the-map-of-milan-fashion-week-fw23',
-      label: 'nssmag.com',
-      aria: {
-        en: 'nssmag.com, live project (opens in a new tab)',
-        it: 'nssmag.com, progetto online (si apre in una nuova scheda)',
-      },
-    },
     facts: [
       {
         k: {
@@ -735,8 +727,8 @@ export const PROJECTS: ProjectData[] = [
       it: 'Una mappa interattiva su Google Maps con ogni evento posizionato dalle sue coordinate.',
     },
     result: {
-      en: 'Live on nssmag.com.',
-      it: 'Online su nssmag.com.',
+      en: 'Published on nssmag.com. The interactive map no longer works on the site.',
+      it: 'Pubblicata su nssmag.com. La mappa interattiva oggi non funziona più sul sito.',
     },
   },
   {
@@ -760,14 +752,6 @@ export const PROJECTS: ProjectData[] = [
     coverAlt: {
       en: 'Paris Fashion Week events map on nssmag.com',
       it: 'Mappa degli eventi della Paris Fashion Week su nssmag.com',
-    },
-    link: {
-      href: 'https://www.nssmag.com/en/pills/30017/mappa-paris-fashion-week-men-ss23',
-      label: 'nssmag.com',
-      aria: {
-        en: 'nssmag.com, live project (opens in a new tab)',
-        it: 'nssmag.com, progetto online (si apre in una nuova scheda)',
-      },
     },
     facts: [
       {
@@ -808,8 +792,8 @@ export const PROJECTS: ProjectData[] = [
       it: 'Google Maps integrato nell’articolo, con ogni evento posizionato dalle sue coordinate.',
     },
     result: {
-      en: 'Live on nssmag.com.',
-      it: 'Online su nssmag.com.',
+      en: 'Published on nssmag.com. The interactive map no longer works on the site.',
+      it: 'Pubblicata su nssmag.com. La mappa interattiva oggi non funziona più sul sito.',
     },
   },
   {
