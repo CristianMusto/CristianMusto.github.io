@@ -403,6 +403,32 @@ export const PROJECTS: ProjectData[] = [
       en: 'Gucci “When Time Stands Still” page on vault.nssmag.com',
       it: 'Pagina “When Time Stands Still” di Gucci su vault.nssmag.com',
     },
+    gallery: [
+      {
+        src: 'assets/projects/gucci-cover.webp',
+        w: 1280,
+        h: 800,
+        alt: {
+          en: 'The opening: a watch over animated clouds',
+          it: 'L’apertura: un orologio tra nuvole animate',
+        },
+      },
+      {
+        src: 'assets/projects/gucci-quote.webp',
+        w: 1184,
+        h: 740,
+        alt: {
+          en: 'Photos and quotes alternate on scroll',
+          it: 'Foto e citazioni si alternano con lo scroll',
+        },
+      },
+      {
+        src: 'assets/projects/gucci-creators.webp',
+        w: 1184,
+        h: 740,
+        alt: { en: 'Carousel of the three creators', it: 'Carosello dei tre creator' },
+      },
+    ],
     link: {
       href: 'https://vault.nssmag.com/en/gucci',
       label: 'vault.nssmag.com',
@@ -473,6 +499,26 @@ export const PROJECTS: ProjectData[] = [
       en: 'Baracuta “The Alternative” editorial page on nssmag.com',
       it: 'Pagina editoriale “The Alternative” di Baracuta su nssmag.com',
     },
+    gallery: [
+      {
+        src: 'assets/projects/baracuta-cover.webp',
+        w: 1184,
+        h: 740,
+        alt: { en: 'The split-screen cover', it: 'La copertina a schermo diviso' },
+      },
+      {
+        src: 'assets/projects/baracuta-story.webp',
+        w: 1184,
+        h: 740,
+        alt: { en: 'The story of the G4 jacket', it: 'La storia della giacca G4' },
+      },
+      {
+        src: 'assets/projects/baracuta-community.webp',
+        w: 1184,
+        h: 740,
+        alt: { en: 'Carousel of the communities', it: 'Carosello delle community' },
+      },
+    ],
     link: {
       href: 'https://vault.nssmag.com/en/baracuta-the-alternative',
       label: 'vault.nssmag.com',
@@ -546,6 +592,29 @@ export const PROJECTS: ProjectData[] = [
       en: '“Archive Stories” series page on nssmag.com',
       it: 'Pagina della serie “Archive Stories” su nssmag.com',
     },
+    gallery: [
+      {
+        src: 'assets/projects/archive-stories-cover.webp',
+        w: 1184,
+        h: 740,
+        alt: { en: 'The digital cover', it: 'La digital cover' },
+      },
+      {
+        src: 'assets/projects/archive-stories-quote.webp',
+        w: 1184,
+        h: 740,
+        alt: {
+          en: 'A quote inside a text editor window',
+          it: 'Una citazione dentro la finestra di un editor di testo',
+        },
+      },
+      {
+        src: 'assets/projects/archive-stories-stories.webp',
+        w: 1184,
+        h: 740,
+        alt: { en: 'Carousel of the stories, city by city', it: 'Carosello delle storie, città per città' },
+      },
+    ],
     link: {
       href: 'https://www.nssmag.com/en/archive-stories',
       label: 'nssmag.com',
@@ -762,14 +831,6 @@ export const PROJECTS: ProjectData[] = [
       en: 'Mqbmbq website page',
       it: 'Pagina del sito Mqbmbq',
     },
-    link: {
-      href: 'https://mqbmbq.com/',
-      label: 'mqbmbq.com',
-      aria: {
-        en: 'mqbmbq.com, live project (opens in a new tab)',
-        it: 'mqbmbq.com, progetto online (si apre in una nuova scheda)',
-      },
-    },
     facts: [
       {
         k: {
@@ -809,8 +870,8 @@ export const PROJECTS: ProjectData[] = [
       it: 'Ricostruita con HTML, Sass e jQuery.',
     },
     result: {
-      en: 'Live on mqbmbq.com.',
-      it: 'Online su mqbmbq.com.',
+      en: 'Published in 2022 on the brand’s website, which is no longer online.',
+      it: 'Pubblicato nel 2022 sul sito del brand, che oggi non è più online.',
     },
   },
   {
@@ -835,6 +896,26 @@ export const PROJECTS: ProjectData[] = [
       en: '“More than: Matteo Pessina” feature on nssmag.com',
       it: 'Speciale “More than: Matteo Pessina” su nssmag.com',
     },
+    gallery: [
+      {
+        src: 'assets/projects/matteo-pessina-cover.webp',
+        w: 1132,
+        h: 707,
+        alt: { en: 'The full-screen cover', it: 'La copertina a tutto schermo' },
+      },
+      {
+        src: 'assets/projects/matteo-pessina-quote.webp',
+        w: 1132,
+        h: 707,
+        alt: { en: 'A quote between two sections', it: 'Una citazione tra due sezioni' },
+      },
+      {
+        src: 'assets/projects/matteo-pessina-looks.webp',
+        w: 1132,
+        h: 707,
+        alt: { en: 'Text beside a carousel of looks', it: 'Testo accanto a un carosello di look' },
+      },
+    ],
     link: {
       href: 'https://www.nss-sports.com/en/more-than/30274/more-than-matteo-pessina',
       label: 'nss-sports.com',
@@ -908,6 +989,23 @@ export const PROJECTS: ProjectData[] = [
       en: '“The Italian Streetwear” section on nssmag.com',
       it: 'Sezione “The Italian Streetwear” su nssmag.com',
     },
+    gallery: [
+      {
+        src: 'assets/projects/italian-streetwear-listing.webp',
+        w: 890,
+        h: 556,
+        alt: { en: 'The section page', it: 'La pagina della sezione' },
+      },
+      {
+        src: 'assets/projects/italian-streetwear-articles.webp',
+        w: 890,
+        h: 556,
+        alt: {
+          en: 'Every article carries the section logo',
+          it: 'Ogni articolo porta il logo della sezione',
+        },
+      },
+    ],
     link: {
       href: 'https://www.nssmag.com/en/tag/the-italian-streetwear',
       label: 'nssmag.com',
