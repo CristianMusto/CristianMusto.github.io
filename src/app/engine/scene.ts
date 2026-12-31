@@ -526,6 +526,17 @@ export const scene = {
     return out;
   },
 
+  /** Draws the sprites of the sky ahead of time; otherwise they are all created in its first frame. */
+  prewarm(this: SceneCtx): void {
+    for (const [color] of this.buckets) this.sprite(color);
+    for (const { c } of [...this.nebs, ...this.haze]) this.sprite(c, true);
+    for (const cluster of this.clusters) {
+      this.sprite(cluster.glow, true);
+      for (const star of cluster.st) this.sprite(star.c);
+    }
+    for (const system of SYS) this.sprite(system.tint);
+  },
+
   /** New warp particle; `init` spreads it through the tunnel, otherwise it starts at the far end. */
   spawn(this: SceneCtx, init: boolean): WarpParticle {
     const angle = rnd() * TAU;
@@ -593,9 +604,7 @@ export const scene = {
     const F = (this.F = Math.min(W, H * 1.15) * 0.95);
     const cx = layout ? layout.cx : W / 2 + this.cxOff;
     // The universe is centred on screen; the map sits higher, above the hero.
-    const uniTarget = st.phase === 'universe' ? 1 : 0;
-    this.uniMix += (uniTarget - this.uniMix) * (reduced ? 1 : 1 - Math.pow(0.02, dt));
-    if (Math.abs(uniTarget - this.uniMix) < 0.002) this.uniMix = uniTarget;
+    if (this.approach?.mix1 == null) this.uniMix = st.phase === 'universe' ? 1 : 0;
     const cy = layout ? layout.cy : H * (0.4 + 0.12 * this.uniMix);
     const P: Project = (x, y, z) => {
       const dx = x - C[0];
@@ -620,11 +629,12 @@ export const scene = {
     drawNebulae(this, c, P, visible, s, mo);
     if (this.uniMix > 0) this.drawGalaxies(c, P, this.uniMix);
     this.bhScr = null;
-    if (this.uniMix < 0.3 && ((this.props['blackHole'] as boolean) ?? true) && this.bh) {
+    if (this.uniMix < 1 && ((this.props['blackHole'] as boolean) ?? true) && this.bh) {
       const bp = P(...this.bh.p);
       if (bp) {
-        const Rp = clamp(this.bh.R * bp[2], 6, 220);
-        if (visible(bp, Rp * 8)) {
+        // Shrinks away as the camera leaves for the universe.
+        const Rp = clamp(this.bh.R * bp[2], 6, 220) * Math.pow(1 - this.uniMix, 2);
+        if (Rp > 1 && visible(bp, Rp * 8)) {
           this.drawBH(c, bp[0], bp[1], Rp, s, mo);
           this.bhScr = { x: bp[0], y: bp[1], R: Rp };
         }
@@ -1014,6 +1024,9 @@ function seedRegionDetail(
   }
 }
 
+/** 0 to 1 with no speed and no acceleration at both ends. */
+const smootherstep = (t: number) => t * t * t * (t * (6 * t - 15) + 10);
+
 /** Moves the resting galaxy right, away from the hero text, as far as the systems stay on screen. */
 function heroShift(W: number, H: number): number {
   const reach = Math.min(W, H * 1.15) * 0.95 * 0.55;
@@ -1052,12 +1065,18 @@ function updateCamera(ctx: SceneCtx, t: number, dt: number, mo: number): void {
   const approach = ctx.approach;
   if (approach) {
     const q = clamp((t - approach.start) / approach.dur, 0, 1);
-    const e = 1 - Math.pow(1 - q, 3.2);
+    const e = approach.gentle ? smootherstep(q) : 1 - Math.pow(1 - q, 3.2);
     // Distance is interpolated in log space so the fly-in feels even.
     const dist = Math.exp(Math.log(approach.d0) + (Math.log(approach.d1) - Math.log(approach.d0)) * e);
     cam.dist = tgt.dist = dist;
     cam.yaw = approach.y0 + (approach.y1 - approach.y0) * e;
     cam.pitch = tgt.pitch = approach.p0 + (approach.p1 - approach.p0) * e;
+    const { T0, T1, mix0, mix1 } = approach;
+    if (T0 && T1) {
+      cam.T = T0.map((v, i) => v + (T1[i] - v) * e) as Vec3;
+      tgt.T = [...cam.T];
+    }
+    if (mix0 != null && mix1 != null) ctx.uniMix = mix0 + (mix1 - mix0) * e;
     ctx.vel = 0;
     if (q >= 1) {
       ctx.approach = null;
@@ -1229,7 +1248,7 @@ function drawHereRings(ctx: SceneCtx, c: CanvasRenderingContext2D, P: Project, s
   const base = here.home ? clamp(24 * p[2], 7, 260) + 8 : 16;
   for (let ring = 0; ring < 2; ring++) {
     const phase = ctx.reduced ? 0.35 : (s * 0.55 + ring * 0.5) % 1;
-    c.globalAlpha = (1 - phase) * 0.8;
+    c.globalAlpha = (1 - phase) * 0.8 * (1 - ctx.uniMix);
     c.beginPath();
     c.arc(p[0], p[1], base + phase * 48, 0, TAU);
     c.stroke();
@@ -1380,7 +1399,8 @@ function drawWarpHud(
   W: number,
   H: number,
 ): void {
-  const alpha = clamp(k / 0.15, 0, 1) * clamp((1 - k) / 0.12, 0, 1) * fadeOut;
+  // The text is gone by the time the jump hands over to the next view.
+  const alpha = clamp(k / 0.15, 0, 1) * clamp(((warp.handoff ?? 1) - k) / 0.12, 0, 1) * fadeOut;
   const progress = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
   const distance = (warp.ly * (1 - progress)).toFixed(1);
   const baseline = H - Math.max(40, H * 0.08);

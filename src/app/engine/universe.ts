@@ -9,7 +9,9 @@ import type { EngineCtx, Vec3 } from './types';
 
 const UNIVERSE_PITCH = 0.62;
 const TRAVEL_MS = 2400;
-const APPROACH_MS = 1700;
+const APPROACH_MS = 2200;
+/** Between the map and the universe, in both directions. */
+const ZOOM_MS = 1500;
 /** Zooming out this much past the limit of the map opens the universe. */
 const OVERZOOM = 1.6;
 /** Smallest galaxy button (px). */
@@ -20,7 +22,8 @@ const SETTLE_MS = 700;
 const LABEL_HEIGHT = 84;
 const FULL_TURN = Math.PI * 2;
 
-type Project = (x: number, y: number, z: number) => [number, number, number, ...number[]] | null;
+/** Screen x, screen y, scale and depth of a point; null behind the camera. */
+type Project = (x: number, y: number, z: number) => [number, number, number, number] | null;
 
 interface UniverseCtx extends EngineCtx {
   /** Galaxy buttons, one per galaxy. */
@@ -34,6 +37,8 @@ interface UniverseCtx extends EngineCtx {
   heroAt: number | null;
   vel: number;
   fadeIn: unknown;
+  uniMix: number;
+  prewarm(): void;
   visitedIn: Record<number, Record<number, boolean>>;
   seed(): void;
 }
@@ -41,6 +46,9 @@ interface UniverseCtx extends EngineCtx {
 /** Size of the spiral drawings (px) and their number of stars. */
 const SPIRAL_PX = 640;
 const SPIRAL_STARS = 5200;
+/** Camera depth at which the drawing starts to show, and over which it fades in. */
+const SPIRAL_NEAR = 900;
+const SPIRAL_FADE = 1500;
 const spirals = new Map<string, HTMLCanvasElement>();
 
 /** A spiral galaxy seen from above, in the colour of the galaxy. Drawn once and reused. */
@@ -100,13 +108,34 @@ export const universe = {
   },
 
   openUniverse(this: UniverseCtx, instant = false): void {
-    if (GALAXIES.length < 2 || this.warp || this.egg) return;
+    if (GALAXIES.length < 2 || this.warp || this.egg || this.state.phase === 'universe') return;
     this.overzoom = 1;
     clearTimeout(this.hvT);
     if (this.state.coach >= 0) this.coachDone();
     const { T, dist } = universeFrame(this.W || innerWidth, this.H || innerHeight);
     Object.assign(this.tgt, { T, dist, pitch: UNIVERSE_PITCH, yaw: null });
-    if (instant || this.reduced) Object.assign(this.cam, { T: [...T], dist, pitch: UNIVERSE_PITCH });
+    this.vel = 0;
+    if (instant || this.reduced) {
+      this.approach = null;
+      Object.assign(this.cam, { T: [...T], dist, pitch: UNIVERSE_PITCH });
+    } else {
+      const { cam } = this;
+      this.approach = {
+        start: performance.now(),
+        dur: ZOOM_MS,
+        gentle: true,
+        d0: cam.dist,
+        d1: dist,
+        y0: cam.yaw,
+        y1: cam.yaw,
+        p0: cam.pitch,
+        p1: UNIVERSE_PITCH,
+        T0: [...cam.T],
+        T1: T,
+        mix0: this.uniMix,
+        mix1: 1,
+      };
+    }
     this.idle = this.uniAt = performance.now();
     this.setState(
       { phase: 'universe', sel: -1, hover: -1, psel: -1, proj: null, list: false, live: STR.universeLive },
@@ -132,18 +161,20 @@ export const universe = {
       this.closeUniverse();
       return;
     }
-    const land = () => {
+    if (this.reduced) {
       this.loadGalaxy(index);
       flyIn(this);
-    };
-    if (this.reduced) {
-      land();
       return;
     }
     const from = this.uscr?.[index] ?? [this.W / 2, this.H / 2];
     this.setState({ phase: 'jump', live: STR.jumpingTo + target.name + '.' });
     for (const particle of this.warpP) Object.assign(particle, this.spawn(true));
     this.sfx('jump', TRAVEL_MS / 1000);
+    const ly = Math.hypot(...galaxyOffset(index)) / 100;
+    const snap = snapshotCanvas(this.cv);
+    // The new sky is built now, behind the snapshot: at the landing it would drop frames.
+    this.loadGalaxy(index);
+    this.prewarm();
     this.warp = {
       start: performance.now(),
       dur: TRAVEL_MS,
@@ -153,10 +184,10 @@ export const universe = {
       end: [this.W / 2, this.H * 0.4],
       tint: target.tint,
       name: target.name,
-      ly: Math.hypot(...galaxyOffset(index)) / 100,
-      snap: snapshotCanvas(this.cv),
+      ly,
+      snap,
       dir: 1,
-      land,
+      land: () => flyIn(this),
     };
   },
 
@@ -185,13 +216,19 @@ export const universe = {
   /** Draws each galaxy as a spiral lying on its disc; `mix` goes from 0 (map) to 1 (universe). */
   drawGalaxies(this: UniverseCtx, c: CanvasRenderingContext2D, P: Project, mix: number): void {
     const half = RG * 1.05;
-    c.globalAlpha = mix;
     GALAXIES.forEach((g, i) => {
       const [x, y, z] = galaxyOffset(i);
       const centre = P(x, y, z);
       const right = P(x + half, y, z);
       const front = P(x, y, z + half);
-      if (!centre || !right || !front) return;
+      const left = P(x - half, y, z);
+      const back = P(x, y, z - half);
+      if (!centre || !right || !front || !left || !back) return;
+      // Seen from close by, a flat drawing would stretch over the whole screen: it fades in with distance.
+      const nearest = Math.min(right[3], front[3], left[3], back[3]);
+      const alpha = mix * clamp((nearest - SPIRAL_NEAR) / SPIRAL_FADE, 0, 1);
+      if (alpha <= 0) return;
+      c.globalAlpha = alpha;
       // The two axes of the disc on screen give the slant of the drawing.
       const k = SPIRAL_PX / 2;
       c.save();
@@ -218,6 +255,8 @@ export const universe = {
       if (p) this.uscr[i] = [p[0], p[1]];
       if (!el) return;
       el.style.visibility = p ? 'visible' : 'hidden';
+      // The names arrive with the galaxies, at the end of the flight.
+      el.style.opacity = clamp((this.uniMix - 0.7) / 0.28, 0, 1).toFixed(2);
       if (!p) return;
       const size = clamp(RG * 1.5 * p[2], MIN_BUTTON, Math.min(this.W, this.H) * 0.5);
       const half = Math.max(size, 200) / 2 + EDGE;
@@ -232,27 +271,37 @@ export const universe = {
 /** Flies from far away into the current galaxy, showing labels and hero as the intro does. */
 function flyIn(ctx: UniverseCtx): void {
   const now = performance.now();
-  const wasInside = ctx.state.phase === 'universe';
+  /** From the universe view of the same galaxy; otherwise out of a jump. */
+  const zoom = ctx.state.phase === 'universe';
+  const { cam } = ctx;
   ctx.vel = 0;
   Object.assign(ctx.tgt, { T: [0, 0, 0], yaw: null, pitch: 0.52, dist: DHOME });
   if (ctx.reduced) {
-    Object.assign(ctx.cam, { T: [0, 0, 0], yaw: 0.7, pitch: 0.52, dist: DHOME });
+    ctx.approach = null;
+    Object.assign(cam, { T: [0, 0, 0], yaw: 0.7, pitch: 0.52, dist: DHOME });
   } else {
-    const yaw = wasInside ? ctx.cam.yaw : 0.7 - 1.35;
-    if (!wasInside) ctx.cam.T = [0, 0, 0];
+    if (!zoom) cam.T = [0, 0, 0];
+    const yaw = zoom ? cam.yaw : 0.7 - 1.1;
+    const dur = zoom ? ZOOM_MS : APPROACH_MS;
     ctx.approach = {
       start: now,
-      dur: APPROACH_MS,
-      d0: ctx.cam.dist,
+      dur,
+      gentle: zoom,
+      d0: cam.dist,
       d1: DHOME,
       y0: yaw,
       y1: 0.7 + Math.round((yaw - 0.7) / FULL_TURN) * FULL_TURN,
-      p0: wasInside ? ctx.cam.pitch : 0.95,
+      p0: zoom ? cam.pitch : 0.95,
       p1: 0.52,
+      T0: [...cam.T],
+      T1: [0, 0, 0],
+      mix0: ctx.uniMix,
+      mix1: 0,
     };
-    ctx.revealAt = now + APPROACH_MS * 0.72;
-    ctx.heroAt = now + APPROACH_MS * 0.8;
-    if (!wasInside) ctx.fadeIn = { start: now, dur: 600, a0: 0.45 };
+    ctx.revealAt = now + dur * 0.72;
+    ctx.heroAt = now + dur * 0.8;
+    // Starts as dark as the tunnel, so the galaxy emerges behind the last star streaks.
+    if (!zoom) ctx.fadeIn = { start: now, dur: 1100, a0: 1 };
   }
   ctx.setState({ phase: 'map', sel: -1, hover: -1, live: STR.arrivedAt + GALAXIES[GALAXY].name + '.' });
 }

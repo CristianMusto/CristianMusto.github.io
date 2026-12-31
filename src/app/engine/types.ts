@@ -171,6 +171,13 @@ export interface Approach {
   y1: number;
   p0: number;
   p1: number;
+  /** Speeds up and slows down gently, instead of starting at full speed as after a jump. */
+  gentle?: boolean;
+  /** Look-at point and universe blend (0 map, 1 universe), when the flight also moves them. */
+  T0?: Vec3;
+  T1?: Vec3;
+  mix0?: number;
+  mix1?: number;
 }
 
 /** Where a URL path points in the galaxy. */
