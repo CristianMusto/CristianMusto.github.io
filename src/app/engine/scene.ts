@@ -12,6 +12,8 @@ const TWO_PI = 6.28;
 const HOT_COLORS = ['127,230,242', '255,210,122', '255,122,107', '140,240,160', '195,166,255', '255,160,220'];
 const CORE_TINT = '255,210,160';
 const BULGE_TINTS = ['255,222,176', '255,236,194'];
+/** Share of the stars that take the colours of an extra galaxy. */
+const MOOD_STARS = 0.45;
 const YOUNG_TINT = '196,214,255';
 const OLD_TINT = '255,226,180';
 const YOUNG_GLOW = '150,180,255';
@@ -201,6 +203,17 @@ interface SceneCtx extends EngineCtx {
   placePlanets(dt: number, s: number, mo: number): void;
 }
 
+/** Sky colours of the current galaxy; undefined in the portfolio. */
+const mood = () => GALAXIES[GALAXY]?.mood;
+const moodTints = () => {
+  const m = mood();
+  return m && [m.main, m.accent];
+};
+/** Star colour: natural, with a share in the colours of the galaxy. */
+const starTint = (): string => {
+  const tints = moodTints();
+  return tints && rnd() < MOOD_STARS ? pick(tints) : pickT();
+};
 const pick = <T>(list: readonly T[]): T => list[Math.floor(rnd() * list.length)];
 /** Uniform random direction on the unit sphere. */
 function randomDirection(): Vec3 {
@@ -292,7 +305,7 @@ export const scene = {
         z: Math.sin(angle) * radius + gauss() * 26,
         m: 0.55 + Math.pow(rnd(), 6) * 3.4,
         a: 0.3 + rnd() * 0.6,
-        c: pickT(),
+        c: starTint(),
         p: 9 + rnd() * 14,
         ph: rnd() * TWO_PI,
       });
@@ -305,7 +318,7 @@ export const scene = {
         z: gauss() * 120,
         m: 0.5 + Math.pow(rnd(), 5) * 2.4,
         a: 0.35 + rnd() * 0.5,
-        c: rnd() < 0.6 ? BULGE_TINTS[0] : BULGE_TINTS[1],
+        c: rnd() < 0.6 ? (mood()?.main ?? BULGE_TINTS[0]) : BULGE_TINTS[1],
         p: 9 + rnd() * 14,
         ph: rnd() * TWO_PI,
       });
@@ -324,13 +337,13 @@ export const scene = {
         p = [Math.cos(angle) * radius, gauss() * 20, Math.sin(angle) * radius];
         tries++;
       } while (tries < 50 && SYS.some(s => Math.hypot(s.p[0] - p[0], s.p[2] - p[2]) < 220));
-      this.hot.push({ p, c: pick(HOT_COLORS), sc: 1 });
+      this.hot.push({ p, c: pick(moodTints() ?? HOT_COLORS), sc: 1 });
     }
     this.buckets = Object.entries(buckets);
 
     this.haze = Array.from({ length: 60 }, () => {
       const d = randomDirection();
-      return { d, s: 0.25 + rnd() * 0.5, a: 0.05 + rnd() * 0.07, c: pick(NEB) };
+      return { d, s: 0.25 + rnd() * 0.5, a: 0.05 + rnd() * 0.07, c: pick(moodTints() ?? NEB) };
     });
     this.skyb = Array.from({ length: 2200 }, () => {
       const d = randomDirection();
@@ -353,7 +366,7 @@ export const scene = {
           p: [Math.cos(angle) * radius, gauss() * 20, Math.sin(angle) * radius],
           s: 130 + rnd() * 300,
           a: 0.05 + rnd() * 0.08,
-          c: pick(NEB),
+          c: pick(moodTints() ?? NEB),
         });
       }
     }
@@ -603,6 +616,7 @@ export const scene = {
 
     c.clearRect(0, 0, W, H);
     drawSkySphere(this, c, { fw, r, u }, F, cx, cy);
+    drawMood(c, P, W, H, 1 - this.uniMix);
     drawNebulae(this, c, P, visible, s, mo);
     if (this.uniMix > 0) this.drawGalaxies(c, P, this.uniMix);
     this.bhScr = null;
@@ -942,11 +956,11 @@ function seedHomeClusters(target: number): Cluster[] {
     const young = rnd() < 0.55;
     const count = 10 + Math.floor(rnd() * 24);
     const size = 10 + rnd() * 30;
-    const stars = clusterStars(count, size, young ? YOUNG_TINT : OLD_TINT, [0.7, 3.2]);
+    const stars = clusterStars(count, size, young ? YOUNG_TINT : (mood()?.main ?? OLD_TINT), [0.7, 3.2]);
     clusters.push({
       c: centre,
       st: stars,
-      glow: young ? YOUNG_GLOW : OLD_GLOW,
+      glow: young ? (mood()?.accent ?? YOUNG_GLOW) : (mood()?.main ?? OLD_GLOW),
       gs: size * 3.2,
     });
   }
@@ -1120,8 +1134,29 @@ function drawNebulae(
   if (visible(core, 900)) {
     const size = 560 * core[2];
     c.globalAlpha = 0.32;
-    c.drawImage(ctx.sprite(CORE_TINT, true), core[0] - size / 2, core[1] - size / 2, size, size);
+    c.drawImage(
+      ctx.sprite(mood()?.main ?? CORE_TINT, true),
+      core[0] - size / 2,
+      core[1] - size / 2,
+      size,
+      size,
+    );
   }
+}
+
+/** Wash of colour behind an extra galaxy: the main colour around its core, the second one at the edges. */
+function drawMood(c: CanvasRenderingContext2D, P: Project, W: number, H: number, strength: number): void {
+  const colors = mood();
+  if (!colors || strength <= 0) return;
+  const [x, y] = P(0, 0, 0) ?? [W / 2, H * 0.4];
+  const wash = c.createRadialGradient(x, y, 0, x, y, Math.max(W, H) * 0.85);
+  wash.addColorStop(0, `rgba(${colors.main},.15)`);
+  wash.addColorStop(0.45, `rgba(${colors.accent},.09)`);
+  wash.addColorStop(1, `rgba(${colors.accent},.05)`);
+  c.globalAlpha = strength;
+  c.fillStyle = wash;
+  c.fillRect(0, 0, W, H);
+  c.globalAlpha = 1;
 }
 
 /** Field stars (by colour bucket), clusters and the swarms around each system. */

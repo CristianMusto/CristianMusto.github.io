@@ -62,6 +62,7 @@ function toGalaxyView(source: GalaxySource): GalaxyView {
     desc: source.desc,
     hex: source.hex,
     tint: hexRgb(source.hex),
+    mood: { main: hexRgb(source.hex), accent: hexRgb(source.accent ?? source.hex) },
     p: source.p,
     hero: source.hero,
     link: source.link,

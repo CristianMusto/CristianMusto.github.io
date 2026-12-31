@@ -11,7 +11,12 @@
   <div class="hero-actions">
     @if (v?.galaxyHero; as hero) {
       @if (hero.link) {
-        <a class="btn-primary" [attr.href]="hero.link.href" target="_blank" rel="noopener noreferrer"
+        <a
+          class="btn-primary"
+          [attr.href]="hero.link.href"
+          [style.--background]="hero.hex"
+          target="_blank"
+          rel="noopener noreferrer"
           >{{ hero.link.label }}<span aria-hidden="true">↗</span></a
         >
       }

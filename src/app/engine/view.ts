@@ -245,7 +245,9 @@ function galaxyVals(ctx: ViewCtx): Vals {
   const universeOn = ctx.state.phase === 'universe';
   return {
     galaxyName: current.name,
-    galaxyHero: GALAXY ? { ...current.hero, link: current.link, first: STR.jumpTo + SYS[0].name } : null,
+    galaxyHero: GALAXY
+      ? { ...current.hero, link: current.link, hex: current.hex, first: STR.jumpTo + SYS[0].name }
+      : null,
     hasUniverse: GALAXIES.length > 1,
     showUniverse: universeOn,
     openUniverse: () => ctx.openUniverse(),

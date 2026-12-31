@@ -60,6 +60,7 @@ export interface GalaxySource {
   name: string;
   desc: string;
   hex: string;
+  accent?: string;
   p: Vec3;
   hero?: { title: string; lead: string };
   link?: { href: string; label: string };
@@ -69,9 +70,17 @@ export interface GalaxySource {
   projects?: ProjectView[];
 }
 
+/** Colours of the sky of an extra galaxy, as "r,g,b". */
+export interface Mood {
+  main: string;
+  accent: string;
+}
+
 /** A galaxy ready for the engine. The portfolio has an empty id: its URLs have no prefix. */
 export interface GalaxyView extends Omit<GalaxySource, 'systems' | 'projects'> {
   tint: string;
+  /** Sky colours; missing for the portfolio, which keeps the default ones. */
+  mood?: Mood;
   systems: StarSystem[];
   planets: Record<string, PlanetView[]>;
   projects: ProjectView[];

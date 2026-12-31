@@ -64,12 +64,12 @@
 
 .btn-primary {
   border: 0;
-  background: var(--color-projects);
+  background: var(--background, var(--color-projects));
   color: var(--color-bg);
 }
 
 .btn-primary:hover {
-  background: #a8f0f8;
+  background: color-mix(in srgb, var(--background, var(--color-projects)) 70%, white);
 }
 
 .btn-ghost {

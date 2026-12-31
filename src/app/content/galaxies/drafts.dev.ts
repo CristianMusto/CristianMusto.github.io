@@ -6,7 +6,8 @@ export const DRAFTS: GalaxyData[] = [
     id: 'test-galaxy',
     name: { en: 'Test galaxy', it: 'Galassia di prova' },
     desc: { en: 'Sample content, only in development.', it: 'Contenuti finti, solo in sviluppo.' },
-    hex: '#FFD27A',
+    hex: '#7DF0B2',
+    accent: '#4FB4FF',
     p: [3700, 260, -900],
     hero: {
       title: { en: 'A product, in its own galaxy.', it: 'Un prodotto, nella sua galassia.' },

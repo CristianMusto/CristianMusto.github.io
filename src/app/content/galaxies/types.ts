@@ -27,7 +27,12 @@ export interface GalaxyData {
   name: Text;
   /** One line under the name in the universe view. */
   desc: Text;
+  /**
+   * Main colour: its nebulae, core and stars, and the main button, whose text is dark. Pick a light one.
+   */
   hex: string;
+  /** Second colour, mixed with the first in the sky of the galaxy. */
+  accent: string;
   /** Position in the universe; the portfolio is at [0, 0, 0]. Keep about 3500 units between galaxies. */
   p: [number, number, number];
   hero: { title: Text; lead: Text };
