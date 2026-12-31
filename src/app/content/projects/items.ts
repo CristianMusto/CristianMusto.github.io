@@ -1067,6 +1067,47 @@ export const PROJECTS: ProjectData[] = [
       en: 'Cover of my first React portfolio: my name over animated particles on a blue gradient',
       it: 'Copertina del mio primo portfolio in React: il mio nome su particelle animate e sfondo sfumato blu',
     },
+    gallery: [
+      {
+        src: 'assets/projects/react-portfolio-dark.webp',
+        w: 1600,
+        h: 1000,
+        alt: { en: 'The cover with the dark theme on', it: 'La copertina con il tema scuro attivo' },
+      },
+      {
+        src: 'assets/projects/react-portfolio-about.webp',
+        w: 1600,
+        h: 1000,
+        alt: {
+          en: 'About section: who I am and my social links',
+          it: 'Sezione About: chi sono e i miei social',
+        },
+      },
+      {
+        src: 'assets/projects/react-portfolio-knowledge.webp',
+        w: 1600,
+        h: 1000,
+        alt: {
+          en: 'Knowledge section: carousel of my skills',
+          it: 'Sezione Knowledge: carosello delle mie competenze',
+        },
+      },
+      {
+        src: 'assets/projects/react-portfolio-projects.webp',
+        w: 1600,
+        h: 1000,
+        alt: {
+          en: 'Projects section: carousel of my work at NSS Magazine',
+          it: 'Sezione Projects: carosello dei miei lavori in NSS Magazine',
+        },
+      },
+      {
+        src: 'assets/projects/react-portfolio-mobile.webp',
+        w: 780,
+        h: 1688,
+        alt: { en: 'The cover on a phone', it: 'La copertina su smartphone' },
+      },
+    ],
     link: {
       href: 'https://github.com/CristianMusto/react-portfolio',
       label: 'github.com/CristianMusto',

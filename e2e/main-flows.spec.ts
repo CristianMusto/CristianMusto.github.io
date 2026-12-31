@@ -109,6 +109,20 @@ test.describe('projects', () => {
     await expect(page).toHaveURL(/\/it\/lab\/nightsky-design$/);
   });
 
+  test('a project gallery opens a screenshot in the viewer and Escape closes it', async ({ page }) => {
+    await page.goto('/en/projects/personal-projects/react-portfolio');
+    await expect(page.getByRole('heading', { name: EN.screenshots })).toBeVisible();
+    await page
+      .getByRole('button', { name: new RegExp('^' + EN.openScreenshot) })
+      .first()
+      .click();
+    const viewer = page.getByRole('dialog');
+    await expect(viewer).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
+    await expect(page).toHaveURL(/\/en\/projects\/personal-projects\/react-portfolio$/);
+  });
+
   test('related work on a skill opens the project', async ({ page }) => {
     await page.goto('/en/skills/front-end');
     await page.getByRole('button', { name: /Gucci/ }).click();
@@ -200,6 +214,7 @@ test.describe('mobile layout', () => {
       'projects/txt-group',
       'projects/nss-magazine/gucci',
       'projects/personal-projects/nightsky',
+      'projects/personal-projects/react-portfolio',
       'skills/front-end',
       'lab/nightsky-design',
       'contact',

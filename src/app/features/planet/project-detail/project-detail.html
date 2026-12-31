@@ -78,3 +78,34 @@
     }
   </div>
 </div>
+@if (v?.page?.hasGallery) {
+  <section class="project-gallery" [attr.aria-label]="t.screenshots">
+    <h2 class="section-title">{{ t.screenshots }}</h2>
+    <div class="gallery-grid">
+      @for (g of v?.page?.gallery ?? []; track g.src) {
+        <figure class="gallery-item">
+          <button
+            class="gallery-link"
+            [class.is-tall]="g.tall"
+            type="button"
+            [attr.data-src]="g.src"
+            [attr.data-alt]="g.alt"
+            [attr.aria-label]="t.openScreenshot + ': ' + g.alt"
+            (click)="call(v?.openShot, $event)"
+          >
+            <img
+              class="gallery-img"
+              [attr.src]="g.src"
+              alt=""
+              [attr.width]="g.w"
+              [attr.height]="g.h"
+              loading="lazy"
+              decoding="async"
+            />
+          </button>
+          <figcaption class="gallery-caption">{{ g.alt }}</figcaption>
+        </figure>
+      }
+    </div>
+  </section>
+}

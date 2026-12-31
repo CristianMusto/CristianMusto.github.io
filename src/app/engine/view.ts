@@ -42,6 +42,14 @@ interface RelatedRef {
   label: string;
 }
 
+/** A screenshot in a project gallery; it opens in the screenshot viewer. */
+interface GalleryShot {
+  src: string;
+  alt: string;
+  w: number;
+  h: number;
+}
+
 /** Page content fields a planet or project can carry (see content/). */
 interface PlanetContent extends PlanetView {
   rows?: unknown[];
@@ -57,6 +65,7 @@ interface PlanetContent extends PlanetView {
   stack?: string;
   cover?: string;
   coverAlt?: string;
+  gallery?: GalleryShot[];
   link?: Link;
   private?: boolean;
   challenge?: string;
@@ -598,6 +607,8 @@ function pageVals(ctx: ViewCtx): Vals {
     isPrivate: !!p.private,
     cover: type === 'project' ? p.cover || '' : '',
     coverAlt: p.coverAlt || '',
+    gallery: type === 'project' ? (p.gallery ?? []).map(g => ({ ...g, tall: g.h > g.w })) : [],
+    hasGallery: type === 'project' && !!p.gallery?.length,
     happens: p.happens || '',
     gets: p.gets || [],
     blocks: p.blocks || [],
